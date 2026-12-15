@@ -8,12 +8,21 @@ import {
   TIP_RADIUS,
 } from "../src/pogo/constants";
 
+type Rect = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
 type DompogoState = {
   wasm: "ready" | "error";
   grounded: boolean;
   playerX: number;
   playerY: number;
+  colliderRects: Array<Rect>;
   colliders: number;
+  scrollY: number;
   topLayer: boolean;
 };
 
@@ -49,6 +58,72 @@ const FIXTURE_HTML = `<!doctype html>
 </html>
 `;
 
+const SPA_HTML = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>dompogo spa fixture</title>
+    <style>
+      body { margin: 0; padding: 0; }
+      .platform { position: absolute; background: #334155; }
+    </style>
+  </head>
+  <body>
+    <main id="main">
+      <div id="old-platform" class="platform" style="left:160px;top:420px;width:640px;height:48px"></div>
+    </main>
+    <script>
+      window.navigate = () => {
+        history.pushState({ page: "next" }, "", "/spa/next");
+        document.getElementById("main").innerHTML =
+          '<div id="new-platform" class="platform" style="left:300px;top:240px;width:400px;height:48px"></div>';
+      };
+    </script>
+  </body>
+</html>
+`;
+
+const SCROLL_HTML = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>dompogo infinite scroll fixture</title>
+    <style>
+      body { margin: 0; padding: 100px 0 0; }
+      .scroll-block { width: 640px; height: 160px; margin: 0 0 12px 192px; background: #334155; }
+      .scroll-block.tall { height: 900px; }
+    </style>
+  </head>
+  <body>
+    <div id="blocks">
+      <div id="block-0" class="scroll-block tall"></div>
+    </div>
+    <script>
+      let nextBlockIndex = 1;
+      let appended = false;
+      function appendBlocks() {
+        for (let i = 0; i < 4; i += 1) {
+          const block = document.createElement("div");
+          block.id = "block-" + nextBlockIndex;
+          block.className = "scroll-block";
+          nextBlockIndex += 1;
+          document.getElementById("blocks").appendChild(block);
+        }
+      }
+      window.addEventListener("scroll", () => {
+        const nearBottom =
+          window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 150;
+        if (nearBottom && !appended) {
+          appended = true;
+          appendBlocks();
+        }
+      });
+    </script>
+  </body>
+</html>
+`;
+
 async function startFixtureServer(): Promise<{
   server: http.Server;
   url: string;
@@ -68,6 +143,14 @@ async function startFixtureServer(): Promise<{
         headers["content-security-policy"] = STRICT_CSP;
       }
       res.writeHead(200, headers);
+      if (pathname === "/spa" || pathname.startsWith("/spa/")) {
+        res.end(SPA_HTML);
+        return;
+      }
+      if (pathname === "/scroll") {
+        res.end(SCROLL_HTML);
+        return;
+      }
       res.end(FIXTURE_HTML);
     });
     const bound = await new Promise<boolean>((resolve) => {
@@ -89,6 +172,35 @@ async function platformRect(
     const r = el.getBoundingClientRect();
     return { top: r.top, left: r.left, right: r.right, height: r.height };
   });
+}
+
+async function elementRect(
+  page: Awaited<ReturnType<BrowserContext["newPage"]>>,
+  selector: string,
+): Promise<Rect> {
+  return page.locator(selector).evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { height: r.height, left: r.left, top: r.top, width: r.width };
+  });
+}
+
+function rectMatches(a: Rect, b: Rect): boolean {
+  return (
+    Math.abs(a.left - b.left) < 0.5 &&
+    Math.abs(a.top - b.top) < 0.5 &&
+    Math.abs(a.width - b.width) < 0.5 &&
+    Math.abs(a.height - b.height) < 0.5
+  );
+}
+
+async function readDompogoState(
+  page: Awaited<ReturnType<BrowserContext["newPage"]>>,
+): Promise<DompogoState> {
+  const raw = await page
+    .locator("#dompogo-overlay")
+    .getAttribute("data-dompogo-state");
+  expect(raw).not.toBeNull();
+  return JSON.parse(raw!) as DompogoState;
 }
 
 function expectGroundedOnPlatform(
@@ -288,4 +400,262 @@ test("main-world wasm succeeds on a page without CSP", async () => {
 
   expect(isolatedResult.ok).toBe(true);
   expect(mainResult.ok).toBe(true);
+});
+
+test("terrain colliders and player follow history.pushState layout replacement", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${baseUrl}/spa?dompogo=1`);
+  const oldRect = await elementRect(page, "#old-platform");
+
+  await page.waitForFunction(
+    (oldRect) => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw) as DompogoState;
+      return (
+        state.wasm === "ready" &&
+        state.grounded === true &&
+        state.colliderRects.some(
+          (rect) =>
+            Math.abs(rect.left - oldRect.left) < 0.5 &&
+            Math.abs(rect.top - oldRect.top) < 0.5 &&
+            Math.abs(rect.width - oldRect.width) < 0.5 &&
+            Math.abs(rect.height - oldRect.height) < 0.5,
+        )
+      );
+    },
+    oldRect,
+    { timeout: 5000, polling: "raf" },
+  );
+
+  await page.evaluate(() =>
+    (window as unknown as { navigate(): void }).navigate(),
+  );
+  expect(new URL(page.url()).pathname).toBe("/spa/next");
+  const newRect = await elementRect(page, "#new-platform");
+  const restBodyY = newRect.top - TIP_RADIUS - BODY_TO_TIP_PX;
+
+  await page.waitForFunction(
+    ({ oldRect, newRect, restBodyY, maxCompressionPx }) => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw) as DompogoState;
+      const matches = (rect: Rect, target: Rect): boolean =>
+        Math.abs(rect.left - target.left) < 0.5 &&
+        Math.abs(rect.top - target.top) < 0.5 &&
+        Math.abs(rect.width - target.width) < 0.5 &&
+        Math.abs(rect.height - target.height) < 0.5;
+      const hasOld = state.colliderRects.some((rect) =>
+        matches(rect, oldRect),
+      );
+      const newMatches = state.colliderRects.filter((rect) =>
+        matches(rect, newRect),
+      );
+      const onNewPlatform =
+        state.playerX >= newRect.left &&
+        state.playerX <= newRect.left + newRect.width &&
+        state.playerY >= restBodyY - 2 &&
+        state.playerY <= restBodyY + maxCompressionPx + 2;
+      return (
+        state.wasm === "ready" &&
+        !hasOld &&
+        newMatches.length === 1 &&
+        state.grounded === true &&
+        onNewPlatform
+      );
+    },
+    { maxCompressionPx: MAX_COMPRESSION_PX, newRect, oldRect, restBodyY },
+    { timeout: 8000, polling: "raf" },
+  );
+});
+
+test("terrain colliders and player follow infinite scroll appends", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.addInitScript(() => {
+    const samples: Array<Record<string, unknown>> = [];
+    (
+      window as unknown as {
+        __terrainSamples?: Array<Record<string, unknown>>;
+      }
+    ).__terrainSamples = samples;
+    const poll = (): void => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (raw) {
+        const state = JSON.parse(raw) as {
+          grounded: boolean;
+          playerY: number;
+          colliders: number;
+          colliderRects: Array<Rect>;
+          scrollY: number;
+        };
+        samples.push({
+          colliderRects: state.colliderRects,
+          colliders: state.colliders,
+          grounded: state.grounded,
+          playerY: state.playerY,
+          scrollY: state.scrollY,
+        });
+      }
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  });
+  await page.goto(`${baseUrl}/scroll?dompogo=1`);
+  const tallRect = await elementRect(page, "#block-0");
+
+  await page.waitForFunction(
+    (tallRect) => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw) as DompogoState;
+      return (
+        state.wasm === "ready" &&
+        state.grounded === true &&
+        state.colliderRects.some(
+          (rect) =>
+            Math.abs(rect.left - tallRect.left) < 0.5 &&
+            Math.abs(rect.top - tallRect.top) < 0.5 &&
+            Math.abs(rect.width - tallRect.width) < 0.5 &&
+            Math.abs(rect.height - tallRect.height) < 0.5,
+        )
+      );
+    },
+    tallRect,
+    { timeout: 5000, polling: "raf" },
+  );
+  const initialState = await readDompogoState(page);
+  const initialDocY = initialState.playerY + initialState.scrollY;
+
+  await page.evaluate(() => window.scrollTo(0, 220));
+  await page.waitForSelector("#block-1", { state: "attached", timeout: 5000 });
+  const pendingBlockRect = await elementRect(page, "#block-1");
+  expect(pendingBlockRect.top).toBeGreaterThanOrEqual(768);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+  const stateAt220 = await readDompogoState(page);
+  expect(await page.evaluate(() => window.scrollY)).toBe(220);
+  expect(
+    stateAt220.colliderRects.some((rect) =>
+      rectMatches(rect, pendingBlockRect),
+    ),
+  ).toBe(false);
+
+  await page.evaluate(() => window.scrollTo(0, 450));
+  await page.waitForFunction(
+    ({ initialDocY }) => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw) as DompogoState;
+      const block1 = document.getElementById("block-1")?.getBoundingClientRect();
+      if (!block1) {
+        return false;
+      }
+      return (
+        Math.abs(window.scrollY - 450) < 1 &&
+        state.colliderRects.some(
+          (rect) =>
+            Math.abs(rect.left - block1.left) < 0.5 &&
+            Math.abs(rect.top - block1.top) < 0.5 &&
+            Math.abs(rect.width - block1.width) < 0.5 &&
+            Math.abs(rect.height - block1.height) < 0.5,
+        ) &&
+        Math.abs(state.playerY + window.scrollY - initialDocY) < 180
+      );
+    },
+    { initialDocY },
+    { timeout: 5000, polling: "raf" },
+  );
+
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.waitForFunction(
+    ({ initialDocY }) => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw) as DompogoState;
+      const block1 = document.getElementById("block-1")?.getBoundingClientRect();
+      const block2 = document.getElementById("block-2")?.getBoundingClientRect();
+      if (!block1 || !block2) {
+        return false;
+      }
+      const matches = (rect: Rect, target: DOMRect | undefined): boolean =>
+        target !== undefined &&
+        Math.abs(rect.left - target.left) < 0.5 &&
+        Math.abs(rect.top - target.top) < 0.5 &&
+        Math.abs(rect.width - target.width) < 0.5 &&
+        Math.abs(rect.height - target.height) < 0.5;
+      return (
+        Math.abs(window.scrollY - 600) < 1 &&
+        state.colliderRects.some((rect) => matches(rect, block1)) &&
+        state.colliderRects.some((rect) => matches(rect, block2)) &&
+        Math.abs(state.playerY + window.scrollY - initialDocY) < 180
+      );
+    },
+    { initialDocY },
+    { timeout: 5000, polling: "raf" },
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+
+  const samples = (await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          __terrainSamples?: Array<{
+            playerY: number;
+            scrollY: number;
+          }>;
+        }
+      ).__terrainSamples ?? [],
+  )) as Array<{ playerY: number; scrollY: number }>;
+  const scrollTransitions = samples.filter(
+    (sample, index) =>
+      index > 0 && sample.scrollY !== samples[index - 1].scrollY,
+  );
+  expect(scrollTransitions.length).toBeGreaterThanOrEqual(3);
+  for (let index = 1; index < samples.length; index += 1) {
+    const previous = samples[index - 1];
+    const current = samples[index];
+    if (current.scrollY === previous.scrollY) {
+      continue;
+    }
+    const docYBefore = previous.playerY + previous.scrollY;
+    const docYAfter = current.playerY + current.scrollY;
+    expect(Math.abs(docYAfter - docYBefore)).toBeLessThan(25);
+  }
+  for (const sample of samples) {
+    const docY = sample.playerY + sample.scrollY;
+    expect(Math.abs(docY - initialDocY)).toBeLessThan(180);
+  }
 });
