@@ -14,4 +14,6 @@ Feasibility study for a year-end LT. Physics parameters come from nyatinte/nyati
 - `A` / `D` / `Space`: lean left, lean right, charge/jump
 - `R`: respawn at current spawn
 
+Physics follows the original Pogostuck behavior report; see [docs/physics-report.md](docs/physics-report.md) for the constant mapping, discrepancy log, rotation derivation and out-of-scope list.
+
 Not published to the Chrome Web Store.
