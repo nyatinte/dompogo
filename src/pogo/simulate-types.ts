@@ -16,6 +16,7 @@ export type TerrainRect = {
 export type PogoSnapshot = {
   readonly body: Pose;
   readonly boostReady: boolean;
+  readonly colliderRects: ReadonlyArray<TerrainRect>;
   readonly colliders: number;
   readonly grounded: boolean;
   readonly ouch: boolean;

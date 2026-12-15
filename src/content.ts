@@ -169,10 +169,12 @@ async function startSession(): Promise<void> {
   } catch {
     if (!disposed && myToken === sessionToken) {
       overlay.setDebugState({
+        colliderRects: [],
         colliders: 0,
         grounded: false,
         playerX: 0,
         playerY: 0,
+        scrollY: window.scrollY,
         topLayer: overlay.isTopLayer(),
         wasm: "error",
       });

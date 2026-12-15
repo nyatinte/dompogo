@@ -55,6 +55,7 @@ export type PogoWorld = {
   setJointLength(lengthM: number): void;
   setTerrain(rects: ReadonlyArray<TerrainRect>): void;
   colliderCount(): number;
+  colliderRects(): ReadonlyArray<TerrainRect>;
   setSpawn(spawn: Point2D): void;
   shiftBodies(dxPx: number, dyPx: number): void;
   reset(): void;
@@ -97,6 +98,7 @@ export function createPogoWorld(
   const terrainBody = world.createRigidBody(api.RigidBodyDesc.fixed());
   const terrainHandles = new Set<number>();
   const terrainColliders: Array<Collider> = [];
+  let currentTerrainRects: Array<TerrainRect> = [];
 
   function setTerrain(rects: ReadonlyArray<TerrainRect>): void {
     for (const existing of terrainColliders) {
@@ -105,6 +107,7 @@ export function createPogoWorld(
     terrainColliders.length = 0;
     terrainHandles.clear();
 
+    const nextRects: Array<TerrainRect> = [];
     for (const rect of rects) {
       const w = Math.max(4, rect.width);
       const h = Math.max(4, rect.height);
@@ -121,7 +124,9 @@ export function createPogoWorld(
       );
       terrainColliders.push(collider);
       terrainHandles.add(collider.handle);
+      nextRects.push({ height: h, left: rect.left, top: rect.top, width: w });
     }
+    currentTerrainRects = nextRects;
   }
 
   setTerrain(config.terrain);
@@ -260,6 +265,7 @@ export function createPogoWorld(
       return { x: metersToPx(translation.x), y: -metersToPx(translation.y) };
     },
     colliderCount: () => terrainColliders.length,
+    colliderRects: () => currentTerrainRects,
     createPivot,
     destroy(): void {
       removePivot();

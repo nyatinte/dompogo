@@ -10,7 +10,9 @@ export type DompogoDebugState = {
   readonly grounded: boolean;
   readonly playerX: number;
   readonly playerY: number;
+  readonly colliderRects: ReadonlyArray<TerrainRect>;
   readonly colliders: number;
+  readonly scrollY: number;
   readonly topLayer: boolean;
 };
 
@@ -160,10 +162,12 @@ export function createOverlay(): Overlay {
     }
 
     setDebugState({
+      colliderRects: snapshot.colliderRects,
       colliders: snapshot.colliders,
       grounded: snapshot.grounded,
       playerX: Math.round(snapshot.body.x * 100) / 100,
       playerY: Math.round(snapshot.body.y * 100) / 100,
+      scrollY: window.scrollY,
       topLayer: isTopLayer(),
       wasm,
     });

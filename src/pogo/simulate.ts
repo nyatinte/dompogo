@@ -125,6 +125,7 @@ export async function createPogoSimulation(
       return {
         body: lerpPose(prevBodyPose, currBodyPose, alpha),
         boostReady: state.boostState.ready,
+        colliderRects: rig.colliderRects(),
         colliders: rig.colliderCount(),
         grounded: state.phase !== "air",
         ouch: state.ouchFlashRemainingMs > 0,
