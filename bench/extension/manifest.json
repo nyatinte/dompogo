@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "dompogo worker bench harness",
+  "version": "0.1.0",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*"],
+      "js": ["harness.js"],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "worker-frame.html",
+        "worker-frame.js",
+        "sim-worker.js",
+        "rapier_wasm2d_bg.wasm"
+      ],
+      "matches": ["http://127.0.0.1/*"]
+    }
+  ]
+}
