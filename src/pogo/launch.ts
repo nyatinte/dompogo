@@ -1,11 +1,13 @@
 import {
-  BOOST_APEX_PX,
-  CHARGED_APEX_PX,
   GRAVITY_PX_PER_SEC2,
+  PLAYER_HEIGHT,
   UNCHARGED_APEX_PX,
 } from "./constants";
 import { clamp } from "./coords";
 import { defaultTunables, type PogoTunables } from "./tune";
+
+const CHARGED_APEX_PX = PLAYER_HEIGHT * (5 / 1.5);
+const BOOST_APEX_PX = PLAYER_HEIGHT * (7 / 1.5);
 
 export type LaunchInput = {
   readonly boosted: boolean;

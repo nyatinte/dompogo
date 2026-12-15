@@ -1,6 +1,8 @@
-import { OUCH_GLANCING_LINEAR_KEEP, OUCH_RESIDUAL_BOUNCE_SPEED_M_PER_SEC, TIP_ALIGN_MAX_ANGLE_DEG } from "./constants";
+import { OUCH_GLANCING_LINEAR_KEEP, TIP_ALIGN_MAX_ANGLE_DEG } from "./constants";
 import type { Point2D } from "./coords";
 import { defaultTunables, type PogoTunables } from "./tune";
+
+const OUCH_RESIDUAL_BOUNCE_SPEED_M_PER_SEC = 0.36;
 
 export type ContactPart = "body" | "tip";
 export type LandingOutcome = "clean" | "glancing" | "ouch";
