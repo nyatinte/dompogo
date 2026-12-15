@@ -1,0 +1,67 @@
+{
+  "generatedAt": "2026-12-15T15:14:49.382Z",
+  "command": "node scripts/measure-terrain.mjs",
+  "chromium": {
+    "product": "Chrome/160.0.8195.19",
+    "revision": "@5a8465c2f0d8a642643ed08b19b7070c354b5cad",
+    "browserUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36"
+  },
+  "viewport": {
+    "width": 1024,
+    "height": 768
+  },
+  "fixture": {
+    "description": "local page with one absolutely positioned platform; each change sets style.left to the next 2px offset, detected through #dompogo-overlay[data-dompogo-state].colliderRects",
+    "changeCount": 30
+  },
+  "frameIntervalMs": {
+    "count": 30,
+    "minMs": 1.2,
+    "medianMs": 16.65,
+    "meanMs": 15.92,
+    "p95Ms": 19.2,
+    "maxMs": 20.7,
+    "stdevMs": 3.26
+  },
+  "latencyMs": {
+    "count": 30,
+    "minMs": 16.7,
+    "medianMs": 33.3,
+    "meanMs": 32.71,
+    "p95Ms": 33.5,
+    "maxMs": 33.5,
+    "stdevMs": 2.98
+  },
+  "latenciesMs": [
+    32.5,
+    16.7,
+    33.2,
+    33.3,
+    33.3,
+    33.2,
+    33.5,
+    33,
+    33.4,
+    33.3,
+    33.2,
+    33.3,
+    33.4,
+    33.4,
+    33.2,
+    33.4,
+    33.3,
+    33.2,
+    33.5,
+    33.1,
+    33.3,
+    33.3,
+    33.4,
+    33.1,
+    33.3,
+    33.4,
+    33.2,
+    33.3,
+    33.2,
+    33.4
+  ]
+}
