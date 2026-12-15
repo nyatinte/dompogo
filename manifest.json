@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "dompogo",
+  "version": "0.1.0",
+  "description": "Pogostuck-style pogo hopping on visible DOM elements",
+  "action": {
+    "default_title": "Toggle dompogo"
+  },
+  "commands": {
+    "toggle-dompogo": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Toggle dompogo"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["rapier_wasm2d_bg.wasm"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
