@@ -13,7 +13,6 @@ const rapierWasmSrc = path.join(
 const rapierWasmStubPlugin = {
   name: "rapier-wasm-stub",
   setup(pluginBuild) {
-    // @dimforge/rapier2d imports the .wasm via ESM; stub it so the content script instantiates the binary lazily via fetch + WebAssembly.instantiate.
     pluginBuild.onResolve({ filter: /rapier_wasm2d_bg\.wasm$/ }, () => ({
       path: "rapier_wasm2d_bg.wasm",
       namespace: "rapier-wasm-stub",
