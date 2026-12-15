@@ -12,19 +12,10 @@ async function initRapier(): Promise<RapierApi> {
     throw new Error(`Failed to fetch rapier wasm: ${response.status}`);
   }
   const imports = { "./rapier_wasm2d_bg.js": bg as unknown as WebAssembly.ModuleImports };
-  let instantiated: WebAssembly.WebAssemblyInstantiatedSource;
-  if (typeof WebAssembly.instantiateStreaming === "function") {
-    try {
-      instantiated = await WebAssembly.instantiateStreaming(response, imports);
-    } catch {
-      const retry = await fetch(wasmUrl);
-      const bytes = await retry.arrayBuffer();
-      instantiated = await WebAssembly.instantiate(bytes, imports);
-    }
-  } else {
-    const bytes = await response.arrayBuffer();
-    instantiated = await WebAssembly.instantiate(bytes, imports);
-  }
+  const instantiated = await WebAssembly.instantiate(
+    await response.arrayBuffer(),
+    imports,
+  );
   bg.__wbg_set_wasm(instantiated.instance.exports);
   return RAPIER;
 }
