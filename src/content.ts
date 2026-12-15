@@ -42,6 +42,7 @@ type SpawnState =
 
 const SWALLOWED_MOUSE_EVENTS = [
   "pointerdown",
+  "pointerup",
   "mousedown",
   "mouseup",
   "auxclick",
@@ -90,7 +91,7 @@ function resolveSpawn(
       if (rect.width > 0 && rect.height > 0) {
         return {
           point: {
-            x: rect.left + state.offsetX,
+            x: rect.left + clamp(state.offsetX, 0, rect.width),
             y: rect.top + state.offsetY,
           },
           state,
@@ -207,6 +208,9 @@ async function startSession(
 
   const onPlacementClick = (event: MouseEvent): void => {
     swallowMouseEvent(event);
+    if (event.detail === 0 && event.clientX === 0 && event.clientY === 0) {
+      return;
+    }
     setPlacementMode(false);
     placeAt(event.clientX, event.clientY);
   };
@@ -333,9 +337,6 @@ async function startSession(
       return;
     }
     simulation = sim;
-    if (placementRequested) {
-      setPlacementMode(true);
-    }
 
     terrainWatcher = createTerrainWatcher({
       ignoreRoot: overlay.host,
@@ -384,7 +385,11 @@ async function startSession(
     const initialSnapshot = sim.step(0, inputState);
     overlay.render(initialSnapshot, currentTerrain, "ready", renderDebug());
     rafId = requestAnimationFrame(tick);
+    if (placementRequested) {
+      setPlacementMode(true);
+    }
   } catch {
+    setPlacementMode(false);
     if (!disposed && myToken === sessionToken) {
       overlay.setDebugState({
         colliderRects: [],

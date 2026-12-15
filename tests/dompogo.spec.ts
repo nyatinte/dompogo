@@ -175,8 +175,12 @@ const PLACE_HTML = `<!doctype html>
     <script>
       window.__docClicks = 0;
       window.__linkClicks = 0;
+      window.__windowPointerUps = 0;
       document.addEventListener("click", () => {
         window.__docClicks += 1;
+      });
+      window.addEventListener("pointerup", () => {
+        window.__windowPointerUps += 1;
       });
       document.getElementById("target-link").addEventListener("click", () => {
         window.__linkClicks += 1;
@@ -869,20 +873,29 @@ test("placement click does not reach page and Esc cancels placement", async () =
       const w = window as unknown as {
         __docClicks: number;
         __linkClicks: number;
+        __windowPointerUps: number;
       };
-      return { doc: w.__docClicks, link: w.__linkClicks };
+      return {
+        doc: w.__docClicks,
+        link: w.__linkClicks,
+        pointerup: w.__windowPointerUps,
+      };
     }),
-  ).toEqual({ doc: 0, link: 0 });
+  ).toEqual({ doc: 0, link: 0, pointerup: 0 });
 
   await page.mouse.click(
     platformRect.left + 40,
     platformRect.top + platformRect.height / 2,
   );
   expect(
-    await page.evaluate(
-      () => (window as unknown as { __docClicks: number }).__docClicks,
-    ),
-  ).toBe(1);
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        __docClicks: number;
+        __windowPointerUps: number;
+      };
+      return { doc: w.__docClicks, pointerup: w.__windowPointerUps };
+    }),
+  ).toEqual({ doc: 1, pointerup: 1 });
 
   await page.keyboard.press("KeyP");
   await waitForDompogoState(page, (s) => s.placement === true);
@@ -898,6 +911,27 @@ test("placement click does not reach page and Esc cancels placement", async () =
     page.mouse.click(linkClickX, linkClickY),
   ]);
   expect(new URL(page.url()).pathname).toBe("/clicked");
+});
+
+test("Enter on focused control during placement does not place at origin", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${baseUrl}/place?dompogo=1`);
+  const initialState = await waitForDompogoState(
+    page,
+    (s) => s.wasm === "ready" && s.grounded === true,
+  );
+
+  await page.focus("#target-link");
+  await page.keyboard.press("KeyP");
+  await waitForDompogoState(page, (s) => s.placement === true);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(100);
+
+  const state = await readDompogoState(page);
+  expect(state.placement).toBe(true);
+  expect(state.spawn).toEqual(initialState.spawn);
+  expect(new URL(page.url()).pathname).toBe("/place");
 });
 
 test("respawn returns to clicked spawn and scroll keeps spawn anchored", async () => {
