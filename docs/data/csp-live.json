@@ -1,0 +1,864 @@
+{
+  "generatedAt": "2026-12-15T15:05:25.043Z",
+  "command": "node scripts/measure-csp.mjs",
+  "chromium": {
+    "product": "Chrome/160.0.8195.19",
+    "revision": "@5a8465c2f0d8a642643ed08b19b7070c354b5cad",
+    "browserUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36",
+    "contextUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
+  },
+  "sampleDurationMs": 3000,
+  "sampleIntervalMs": 100,
+  "sites": [
+    {
+      "name": "github",
+      "url": "https://github.com/nyatinte",
+      "finalUrl": "https://github.com/nyatinte",
+      "status": 200,
+      "csp": {
+        "header": "default-src 'none'; base-uri 'self'; child-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/; connect-src 'self' uploads.github.com www.githubstatus.com collector.github.com raw.githubusercontent.com api.github.com github-cloud.s3.amazonaws.com github-production-repository-file-5c1aeb.s3.amazonaws.com github-production-upload-manifest-file-7fdce7.s3.amazonaws.com github-production-user-asset-6210df.s3.amazonaws.com *.rel.tunnels.api.visualstudio.com wss://*.rel.tunnels.api.visualstudio.com github.githubassets.com objects-origin.githubusercontent.com copilot-proxy.githubusercontent.com proxy.individual.githubcopilot.com proxy.business.githubcopilot.com proxy.enterprise.githubcopilot.com *.actions.githubusercontent.com wss://*.actions.githubusercontent.com productionresultssa0.blob.core.windows.net productionresultssa1.blob.core.windows.net productionresultssa2.blob.core.windows.net productionresultssa3.blob.core.windows.net productionresultssa4.blob.core.windows.net productionresultssa5.blob.core.windows.net productionresultssa6.blob.core.windows.net productionresultssa7.blob.core.windows.net productionresultssa8.blob.core.windows.net productionresultssa9.blob.core.windows.net productionresultssa10.blob.core.windows.net productionresultssa11.blob.core.windows.net productionresultssa12.blob.core.windows.net productionresultssa13.blob.core.windows.net productionresultssa14.blob.core.windows.net productionresultssa15.blob.core.windows.net productionresultssa16.blob.core.windows.net productionresultssa17.blob.core.windows.net productionresultssa18.blob.core.windows.net productionresultssa19.blob.core.windows.net productionresultssa30.blob.core.windows.net productionresultssa31.blob.core.windows.net productionresultssa32.blob.core.windows.net github-production-repository-image-32fea6.s3.amazonaws.com github-production-release-asset-2e65be.s3.amazonaws.com insights.github.com wss://alive.github.com wss://alive-staging.github.com api.githubcopilot.com api.individual.githubcopilot.com api.business.githubcopilot.com api.enterprise.githubcopilot.com wss://*.wps.githubcopilot.com wss://production-copilot-host.webpubsub.azure.com wss://production-copilot-host-centralus.webpubsub.azure.com wss://production-copilot-host-centralus-02.webpubsub.azure.com wss://production-copilot-host-westus.webpubsub.azure.com wss://production-copilot-host-westus3.webpubsub.azure.com wss://production-copilot-host-eastasia.webpubsub.azure.com wss://production-copilot-host-austriaeast.webpubsub.azure.com api.github.com/cmc_internal/api/; font-src github.githubassets.com; form-action 'self' github.com gist.github.com copilot-workspace.githubnext.com objects-origin.githubusercontent.com; frame-ancestors 'none'; frame-src viewscreen.githubusercontent.com notebooks.githubusercontent.com; img-src 'self' data: blob: github.githubassets.com media.githubusercontent.com camo.githubusercontent.com identicons.github.com avatars.githubusercontent.com private-avatars.githubusercontent.com github-cloud.s3.amazonaws.com objects.githubusercontent.com release-assets.githubusercontent.com secured-user-images.githubusercontent.com user-images.githubusercontent.com private-user-images.githubusercontent.com opengraph.githubassets.com repository-images.githubusercontent.com marketplace-screenshots.githubusercontent.com copilotprodattachments.blob.core.windows.net/github-production-copilot-attachments/ github-production-user-asset-6210df.s3.amazonaws.com customer-stories-feed.github.com spotlights-feed.github.com explore-feed.github.com *.googleusercontent.com objects-origin.githubusercontent.com *.githubusercontent.com; manifest-src 'self'; media-src github.com user-images.githubusercontent.com secured-user-images.githubusercontent.com private-user-images.githubusercontent.com github-production-user-asset-6210df.s3.amazonaws.com gist.github.com github.githubassets.com; script-src github.githubassets.com 'sha256-+D3+LhYz9bZBtsazCRSPxwl8FU0FMniY0oHhrensE04='; style-src 'unsafe-inline' github.githubassets.com; upgrade-insecure-requests; worker-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/",
+        "meta": [],
+        "scriptSrc": [
+          "script-src github.githubassets.com 'sha256-+D3+LhYz9bZBtsazCRSPxwl8FU0FMniY0oHhrensE04='"
+        ],
+        "hasWasmUnsafeEval": false,
+        "hasUnsafeEval": false
+      },
+      "dompogo": {
+        "overlayAppeared": true,
+        "observed": true,
+        "sampleCount": 31,
+        "wasmObserved": [
+          "ready"
+        ],
+        "groundedObserved": true,
+        "finalState": {
+          "elapsedMs": 3002,
+          "wasm": "ready",
+          "colliders": 146,
+          "grounded": false,
+          "playerX": 639.94,
+          "playerY": -138.02,
+          "topLayer": true
+        },
+        "timeline": [
+          {
+            "elapsedMs": 0,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": 2.3,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 108,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -15.02,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 210,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": -37.75,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 313,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -49.45,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 415,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -93.98,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 519,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -114.9,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 621,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -119.78,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 725,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -108.69,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 827,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -81.6,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 928,
+            "wasm": "ready",
+            "colliders": 111,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": -40.96,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1030,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": -37.37,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1132,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -85.89,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1234,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -122.69,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1337,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.99,
+            "playerY": -136.92,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1440,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.99,
+            "playerY": -135.15,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1542,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.99,
+            "playerY": -117.39,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1644,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.99,
+            "playerY": -83.62,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1746,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": true,
+            "playerX": 639.98,
+            "playerY": -38.72,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1848,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": true,
+            "playerX": 639.98,
+            "playerY": -36.71,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1952,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.98,
+            "playerY": -92.75,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2054,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.98,
+            "playerY": -119.05,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2169,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.98,
+            "playerY": -137.2,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2271,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.97,
+            "playerY": -135.44,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2373,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.97,
+            "playerY": -117.69,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2475,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.97,
+            "playerY": -83.93,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2577,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": true,
+            "playerX": 639.97,
+            "playerY": -38.81,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2679,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": true,
+            "playerX": 639.97,
+            "playerY": -36.72,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2781,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.96,
+            "playerY": -86.08,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2883,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.95,
+            "playerY": -122.97,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2985,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.94,
+            "playerY": -137.2,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 3002,
+            "wasm": "ready",
+            "colliders": 146,
+            "grounded": false,
+            "playerX": 639.94,
+            "playerY": -138.02,
+            "topLayer": true
+          }
+        ]
+      },
+      "probes": {
+        "mainWorld": {
+          "ok": false,
+          "name": "CompileError",
+          "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because 'unsafe-eval' is not an allowed source of script in the following Content Security Policy directive: \"script-src github.githubassets.com 'sha256-+D3+LhYz9bZBtsazCRSPxwl8FU0FMniY0oHhrensE04='\"."
+        },
+        "isolatedWorld": {
+          "ok": true
+        }
+      },
+      "screenshot": "/workspace/dompogo-artifacts/csp-github.png",
+      "errors": []
+    },
+    {
+      "name": "x",
+      "url": "https://x.com/",
+      "finalUrl": "https://x.com/",
+      "status": 200,
+      "csp": {
+        "header": "default-src 'self';script-src 'self' 'nonce-vxmhw2zDw/yTGKwTrow2dg==' 'unsafe-inline' 'wasm-unsafe-eval' 'report-sample' https://*.twimg.com https://abs.twimg.com https://accounts.google.com/gsi/client https://*.stripe.com https://cdn.plaid.com/link/v2/stable/link-initialize.js https://sdk.dv.socure.io/latest/device-risk-sdk.js https://cdn.getpinwheel.com/pinwheel-v3.2.1.js https://maps.googleapis.com/ https://maps.gstatic.com/ https://*.x.com https://js.braintreegateway.com https://assets.braintreegateway.com https://www.paypalobjects.com https://*.paypal.com https://app.intercom.io https://widget.intercom.io https://js.intercomcdn.com https://recaptcha.net/recaptcha/ https://www.recaptcha.net/recaptcha/ https://www.gstatic.com/recaptcha/ https://assets.very.org;script-src-attr 'none' 'report-sample';style-src 'self' 'unsafe-inline' https://*.twimg.com https://accounts.google.com/gsi/style;style-src-elem 'self' 'unsafe-inline' https://*.twimg.com https://accounts.google.com/gsi/style;img-src 'self' https://x.com:443 https://twitter.com https://*.twimg.com https://*.pscp.tv https://*.video.pscp.tv https://abs.twimg.com data: blob: https://play-lh.googleusercontent.com https://img.youtube.com https://i.ytimg.com https://maps.googleapis.com/maps/api/staticmap https://ton.twitter.com/twitter-assets/ https://ton.twitter.com/onboarding/ https://cm.g.doubleclick.net https://analytics.twitter.com https://*.plaid.com https://*.x.com/core/embed/ https://jf.x.com/images/money/ https://assets.braintreegateway.com https://checkout.paypal.com https://www.paypalobjects.com https://assets.grok.com https://computer-hub.grok.com https://*.grokusercontent.com https://*.gstatic.com https://serpapi.com https://*.grok.me https://media.riffsy.com https://*.giphy.com https://media.tenor.com https://c.tenor.com https://cdn.7tv.app https://js.intercomcdn.com https://static.intercomassets.com https://downloads.intercomcdn.com https://downloads.intercomcdn.eu https://downloads.au.intercomcdn.com https://uploads.intercomusercontent.com https://gifs.intercomcdn.com https://video-messages.intercomcdn.com https://messenger-apps.intercom.io https://messenger-apps.eu.intercom.io https://messenger-apps.au.intercom.io https://*.intercom-attachments-1.com https://*.intercom-attachments.eu https://*.au.intercom-attachments.com https://*.intercom-attachments-2.com https://*.intercom-attachments-3.com https://*.intercom-attachments-4.com https://*.intercom-attachments-5.com https://*.intercom-attachments-6.com https://*.intercom-attachments-7.com https://*.intercom-attachments-8.com https://*.intercom-attachments-9.com https://static.intercomassets.eu https://static.au.intercomassets.com https://*.cdn.x.com https://ton.x.com https://grok.com https://*.grok.com https://analytics.x.com https://ads-api.x.com https://api.mapbox.com https://*.googleusercontent.com https://places.googleapis.com https://maps.googleapis.com https://maps.gstatic.com https://*.ggpht.com https://assets.very.org;manifest-src 'self' https://x.com:443;font-src 'self' https://*.twimg.com data: https://js.intercomcdn.com https://fonts.intercomcdn.com https://assets.very.org;media-src 'self' https://*.twimg.com https://*.pscp.tv https://*.video.pscp.tv blob: data: https://*.watch.x.com https://js.intercomcdn.com https://downloads.intercomcdn.com https://downloads.intercomcdn.eu https://downloads.au.intercomcdn.com https://x.com https://computer-hub.grok.com;connect-src 'self' https://api.x.com https://api.twitter.com https://t.co https://*.twimg.com https://*.pscp.tv https://*.video.pscp.tv wss://*.pscp.tv https://upload.x.com https://sentry.io https://*.sentry.io wss://localhost.x.com:*  https://m.castle.io wss://chat-ws.x.com   https://*.x.com https://accounts.google.com/gsi/ https://csi.gstatic.com https://places.googleapis.com https://*.prelude.dev data: blob: https://analytics.twitter.com https://*.stripe.com https://*.plaid.com https://*.dv.socure.io https://checkoutshopper-live.adyen.com https://maps.googleapis.com https://maps.gstatic.com https://x-money-dev-sensitive-documents.s3.us-west-2.amazonaws.com https://x-money-dev-safe-sensitive-documents.s3.us-west-2.amazonaws.com https://x-money-staging-sensitive-documents.s3.us-west-2.amazonaws.com https://x-money-staging-safe-sensitive-documents.s3.us-west-2.amazonaws.com https://x-money-prod-sensitive-documents.s3.us-west-2.amazonaws.com https://x-money-prod-safe-sensitive-documents.s3.us-west-2.amazonaws.com https://api.braintreegateway.com https://api.sandbox.braintreegateway.com https://client-analytics.braintreegateway.com https://*.braintree-api.com https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com https://grok.com https://*.grok.com wss://grok.com wss://*.grok.com wss://*.cursorvm.com https://*.x.ai wss://*.x.ai https://storage.googleapis.com https://media.riffsy.com https://*.giphy.com https://media.tenor.com https://c.tenor.com https://7tv.io https://api.7tv.app wss://events.7tv.io https://cognito-identity.us-east-1.amazonaws.com https://streaming-rekognition.us-east-1.amazonaws.com wss://streaming-rekognition.us-east-1.amazonaws.com https://cdn.liveness.rekognition.amazonaws.com https://assets.very.org https://via.intercom.io https://api.intercom.io https://api.au.intercom.io https://api.eu.intercom.io https://api-iam.intercom.io https://api-iam.eu.intercom.io https://api-iam.au.intercom.io https://api-ping.intercom.io https://nexus-websocket-a.intercom.io wss://nexus-websocket-a.intercom.io https://nexus-websocket-b.intercom.io wss://nexus-websocket-b.intercom.io https://nexus-europe-websocket.intercom.io wss://nexus-europe-websocket.intercom.io https://nexus-australia-websocket.intercom.io wss://nexus-australia-websocket.intercom.io https://uploads.intercomcdn.com https://uploads.intercomcdn.eu https://uploads.au.intercomcdn.com https://uploads.eu.intercomcdn.com https://uploads.intercomusercontent.com https://x.com https://*.cloudfront.net https://*.watch.x.com https://recaptcha.net/recaptcha/ https://www.recaptcha.net/recaptcha/;frame-src 'self'  https://accounts.google.com https://platform.twitter.com https://platform.x.com https://x.com https://studio.x.com https://studio-dev.x.com https://iframe.arkoselabs.com https://*.x.com https://*.crbcos.com https://*.plaid.com https://*.stripe.com https://cdn.getpinwheel.com/ https://checkoutshopper-live.adyen.com https://assets.braintreegateway.com https://*.paypal.com https://artifacts.grokusercontent.com https://mcp-sandbox.grokusercontent.com https://intercom-sheets.com https://www.intercom-reporting.com https://player.vimeo.com https://fast.wistia.net https://recaptcha.net/recaptcha/ https://www.recaptcha.net/recaptcha/ https://recaptcha.google.com/recaptcha/;worker-src 'self' blob: https://*.twimg.com https://abs.twimg.com;frame-ancestors 'self' https://x.com https://x.com:443 https://twitter.com https://twitter.com:443;base-uri 'self';form-action 'self' https://accounts.google.com https://accounts.x.ai https://*.paypal.com https://intercom.help https://api-iam.intercom.io https://api-iam.eu.intercom.io https://api-iam.au.intercom.io;object-src 'none';upgrade-insecure-requests",
+        "meta": [],
+        "scriptSrc": [
+          "script-src 'self' 'nonce-vxmhw2zDw/yTGKwTrow2dg==' 'unsafe-inline' 'wasm-unsafe-eval' 'report-sample' https://*.twimg.com https://abs.twimg.com https://accounts.google.com/gsi/client https://*.stripe.com https://cdn.plaid.com/link/v2/stable/link-initialize.js https://sdk.dv.socure.io/latest/device-risk-sdk.js https://cdn.getpinwheel.com/pinwheel-v3.2.1.js https://maps.googleapis.com/ https://maps.gstatic.com/ https://*.x.com https://js.braintreegateway.com https://assets.braintreegateway.com https://www.paypalobjects.com https://*.paypal.com https://app.intercom.io https://widget.intercom.io https://js.intercomcdn.com https://recaptcha.net/recaptcha/ https://www.recaptcha.net/recaptcha/ https://www.gstatic.com/recaptcha/ https://assets.very.org"
+        ],
+        "hasWasmUnsafeEval": true,
+        "hasUnsafeEval": false
+      },
+      "dompogo": {
+        "overlayAppeared": true,
+        "observed": true,
+        "sampleCount": 27,
+        "wasmObserved": [
+          "ready"
+        ],
+        "groundedObserved": true,
+        "finalState": {
+          "elapsedMs": 3018,
+          "wasm": "ready",
+          "colliders": 45,
+          "grounded": false,
+          "playerX": 420,
+          "playerY": -1,
+          "topLayer": true
+        },
+        "timeline": [
+          {
+            "elapsedMs": 0,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": 2.23,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 103,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 24.18,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 208,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 37.81,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 310,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -15.13,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 412,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -46.69,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 514,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -62.25,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 616,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -61.81,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 718,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -41.06,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 822,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -5.95,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 928,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 37.09,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1030,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 37.69,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1132,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -15.12,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1234,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -50.37,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1337,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -60.75,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1439,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -61.78,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1540,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -45.34,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1641,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -12.89,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1743,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 33.32,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1845,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 37.69,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1947,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -8.27,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2049,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -42.5,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2151,
+            "wasm": "ready",
+            "colliders": 42,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -62.23,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2253,
+            "wasm": "ready",
+            "colliders": 44,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -61.79,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2355,
+            "wasm": "ready",
+            "colliders": 45,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -49.21,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2531,
+            "wasm": "ready",
+            "colliders": 45,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": 17.61,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2941,
+            "wasm": "ready",
+            "colliders": 45,
+            "grounded": true,
+            "playerX": 420,
+            "playerY": 37.83,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 3018,
+            "wasm": "ready",
+            "colliders": 45,
+            "grounded": false,
+            "playerX": 420,
+            "playerY": -1,
+            "topLayer": true
+          }
+        ]
+      },
+      "probes": {
+        "mainWorld": {
+          "ok": true
+        },
+        "isolatedWorld": {
+          "ok": true
+        }
+      },
+      "screenshot": "/workspace/dompogo-artifacts/csp-x.png",
+      "errors": []
+    },
+    {
+      "name": "stripe",
+      "url": "https://stripe.com/",
+      "finalUrl": "https://stripe.com/en-jp",
+      "status": 200,
+      "csp": {
+        "header": "base-uri 'none'; child-src 'none'; connect-src https://c.increment.com https://c.stripe.dev https://c.stripe.global https://c.stripe.partners blob: https://b.stripecdn.com https://errors.stripe.com https://ext.stripe.com https://r.stripe.com https://stripe-images.s3.us-west-1.amazonaws.com https://stripe.com 'self'; default-src 'none'; font-src https://b.stripecdn.com 'self'; form-action https://stripe.com 'self'; frame-ancestors https://app.contentful.com 'self'; frame-src https://b.stripecdn.com https://js.stripe.com https://support-conversations.stripe.com 'self'; img-src data: https://assets.ctfassets.net https://assets.stripeassets.com https://b.stripecdn.com https://images.ctfassets.net https://images.stripeassets.com 'self'; manifest-src 'none'; media-src https://assets.ctfassets.net https://assets.stripeassets.com https://b.stripecdn.com https://videos.ctfassets.net https://videos.stripeassets.com 'self'; object-src 'none'; script-src https://b.stripecdn.com https://js.stripe.com 'self' 'sha256-3aWvb9tRBjmz1OjR3n7mwiTm94+s4iki4mMZF82asmc=' 'sha256-5LtzXhT7UFn+GqP5pKEMGL08UNZsrzANHFEBW/mQHGw=' 'sha256-beLzNcen8LrazzSCRjAapoIMTgJI0osPWGNSX7aK6lc=' 'sha256-cCM0Z4lzGkzQnmbdVw+ouz0JRawyaKcZ4yiqzqYS7ek=' 'sha256-vTifGUJH6hJYTvstw4xJ4xfr/vE0ELkOV4GpCumyqfg=' 'sha256-KxhSaxKB5RFTQsqfRwp+zG7iLjvMrTAySqnSvWlqct0=' 'sha256-tMuJ8c00j54yuxogrdIJeGhNVB350dc56i969XRz/Mc=' 'sha256-aEFSvCaVnb2wNwuO3IzA8J44RdTKt6vms9beA7BcCYg=' 'sha256-0SWEc2BfR2o77i2vUiNNIrFKQkjc2Ujsr2hlfZ6oUek=' 'sha256-++XO0UzhS9XkPcAXD939+/NfpH8YUO8EoIgEQerdgxY=' 'report-sample'; style-src https://b.stripecdn.com 'self' 'unsafe-inline'; worker-src https://b.stripecdn.com 'self'; upgrade-insecure-requests; report-uri https://q.stripe.com/csp-violation?q=XB7PWba4QU2eOJ1d6zPsaMr30AcVYjlFZVrDbhC1aJE6-mCfaqDuMhcua9orUfY%3D; report-to csp",
+        "meta": [],
+        "scriptSrc": [
+          "script-src https://b.stripecdn.com https://js.stripe.com 'self' 'sha256-3aWvb9tRBjmz1OjR3n7mwiTm94+s4iki4mMZF82asmc=' 'sha256-5LtzXhT7UFn+GqP5pKEMGL08UNZsrzANHFEBW/mQHGw=' 'sha256-beLzNcen8LrazzSCRjAapoIMTgJI0osPWGNSX7aK6lc=' 'sha256-cCM0Z4lzGkzQnmbdVw+ouz0JRawyaKcZ4yiqzqYS7ek=' 'sha256-vTifGUJH6hJYTvstw4xJ4xfr/vE0ELkOV4GpCumyqfg=' 'sha256-KxhSaxKB5RFTQsqfRwp+zG7iLjvMrTAySqnSvWlqct0=' 'sha256-tMuJ8c00j54yuxogrdIJeGhNVB350dc56i969XRz/Mc=' 'sha256-aEFSvCaVnb2wNwuO3IzA8J44RdTKt6vms9beA7BcCYg=' 'sha256-0SWEc2BfR2o77i2vUiNNIrFKQkjc2Ujsr2hlfZ6oUek=' 'sha256-++XO0UzhS9XkPcAXD939+/NfpH8YUO8EoIgEQerdgxY=' 'report-sample'"
+        ],
+        "hasWasmUnsafeEval": false,
+        "hasUnsafeEval": false
+      },
+      "dompogo": {
+        "overlayAppeared": true,
+        "observed": true,
+        "sampleCount": 21,
+        "wasmObserved": [
+          "ready"
+        ],
+        "groundedObserved": true,
+        "finalState": {
+          "elapsedMs": 3055,
+          "wasm": "ready",
+          "colliders": 76,
+          "grounded": false,
+          "playerX": 640,
+          "playerY": -39.45,
+          "topLayer": true
+        },
+        "timeline": [
+          {
+            "elapsedMs": 0,
+            "wasm": "ready",
+            "colliders": 57,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": 39.49,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 125,
+            "wasm": "ready",
+            "colliders": 57,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -6.72,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 233,
+            "wasm": "ready",
+            "colliders": 57,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -36.35,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 413,
+            "wasm": "ready",
+            "colliders": 66,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -57.25,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 604,
+            "wasm": "ready",
+            "colliders": 66,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -60.23,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 860,
+            "wasm": "ready",
+            "colliders": 66,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -29.58,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 961,
+            "wasm": "ready",
+            "colliders": 66,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": 10.84,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1063,
+            "wasm": "ready",
+            "colliders": 66,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": 39.56,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1347,
+            "wasm": "ready",
+            "colliders": 66,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": 39.34,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1468,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": 8.31,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1589,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -36.33,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1691,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -54.87,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1867,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -62.15,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 1969,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -53.97,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2119,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -11.31,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2286,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": 39.56,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2388,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": true,
+            "playerX": 640,
+            "playerY": 39.34,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2561,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -25.89,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2732,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -57.25,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 2895,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -60.21,
+            "topLayer": true
+          },
+          {
+            "elapsedMs": 3055,
+            "wasm": "ready",
+            "colliders": 76,
+            "grounded": false,
+            "playerX": 640,
+            "playerY": -39.45,
+            "topLayer": true
+          }
+        ]
+      },
+      "probes": {
+        "mainWorld": {
+          "ok": false,
+          "name": "CompileError",
+          "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because 'unsafe-eval' is not an allowed source of script in the following Content Security Policy directive: \"script-src https://b.stripecdn.com https://js.stripe.com 'self' 'sha256-3aWvb9tRBjmz1OjR3n7mwiTm94+s4iki4mMZF82asmc=' 'sha256-5LtzXhT7UFn+GqP5pKEMGL08UNZsrzANHFEBW/mQHGw=' 'sha256-beLzNcen8LrazzSCRjAapoIMTgJI0osPWGNSX7aK6lc=' 'sha256-cCM0Z4lzGkzQnmbdVw+ouz0JRawyaKcZ4yiqzqYS7ek=' 'sha256-vTifGUJH6hJYTvstw4xJ4xfr/vE0ELkOV4GpCumyqfg=' 'sha256-KxhSaxKB5RFTQsqfRwp+zG7iLjvMrTAySqnSvWlqct0=' 'sha256-tMuJ8c00j54yuxogrdIJeGhNVB350dc56i969XRz/Mc=' 'sha256-aEFSvCaVnb2wNwuO3IzA8J44RdTKt6vms9beA7BcCYg=' 'sha256-0SWEc2BfR2o77i2vUiNNIrFKQkjc2Ujsr2hlfZ6oUek=' 'sha256-++XO0UzhS9XkPcAXD939+/NfpH8YUO8EoIgEQerdgxY=' 'report-sample'\"."
+        },
+        "isolatedWorld": {
+          "ok": true
+        }
+      },
+      "screenshot": "/workspace/dompogo-artifacts/csp-stripe.png",
+      "errors": []
+    }
+  ]
+}
