@@ -1,4 +1,5 @@
 import { createOverlay, type Overlay } from "./overlay";
+import { clamp, type Point2D } from "./pogo/coords";
 import {
   applyPogoControl,
   controlFromKeyboard,
@@ -15,12 +16,37 @@ import {
   collectTerrain,
   createTerrainWatcher,
   pickSpawnPoint,
+  SPAWN_CLEARANCE_PX,
   type TerrainWatcher,
 } from "./terrain";
 
 type ActiveSession = {
   destroy(): void;
+  togglePlacement(): void;
 };
+
+type SpawnState =
+  | { readonly kind: "auto" }
+  | {
+      readonly kind: "placed";
+      readonly element: Element;
+      readonly offsetX: number;
+      readonly offsetY: number;
+    }
+  | {
+      readonly kind: "placed";
+      readonly element: null;
+      readonly docX: number;
+      readonly docY: number;
+    };
+
+const SWALLOWED_MOUSE_EVENTS = [
+  "pointerdown",
+  "mousedown",
+  "mouseup",
+  "auxclick",
+  "contextmenu",
+] as const;
 
 let activeSession: ActiveSession | null = null;
 let sessionToken = 0;
@@ -45,7 +71,102 @@ function viewportBounds() {
   };
 }
 
-async function startSession(debugState: boolean): Promise<void> {
+function resolveSpawn(
+  state: SpawnState,
+  rects: ReadonlyArray<TerrainRect>,
+): { state: SpawnState; point: Point2D } {
+  if (state.kind === "placed") {
+    if (state.element === null) {
+      return {
+        point: {
+          x: state.docX - window.scrollX,
+          y: state.docY - window.scrollY,
+        },
+        state,
+      };
+    }
+    if (state.element.isConnected) {
+      const rect = state.element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return {
+          point: {
+            x: rect.left + state.offsetX,
+            y: rect.top + state.offsetY,
+          },
+          state,
+        };
+      }
+    }
+  }
+  return {
+    point: pickSpawnPoint(rects, window.innerWidth, window.innerHeight),
+    state: { kind: "auto" },
+  };
+}
+
+function findTerrainElementAt(
+  x: number,
+  y: number,
+  ignoreRoot: Element,
+  terrainElements: ReadonlySet<Element>,
+): Element | null {
+  for (const hit of document.elementsFromPoint(x, y)) {
+    if (hit === ignoreRoot || ignoreRoot.contains(hit)) {
+      continue;
+    }
+    let current: Element | null = hit;
+    while (current) {
+      if (terrainElements.has(current)) {
+        return current;
+      }
+      current = current.parentElement;
+    }
+    return null;
+  }
+  return null;
+}
+
+function createPlacedSpawn(
+  clientX: number,
+  clientY: number,
+  ignoreRoot: Element,
+  terrainElements: ReadonlySet<Element>,
+): { state: SpawnState; point: Point2D } {
+  const target = findTerrainElementAt(
+    clientX,
+    clientY,
+    ignoreRoot,
+    terrainElements,
+  );
+  if (target) {
+    const rect = target.getBoundingClientRect();
+    const x = clamp(clientX, rect.left, rect.right);
+    const y = rect.top - SPAWN_CLEARANCE_PX;
+    return {
+      point: { x, y },
+      state: {
+        element: target,
+        kind: "placed",
+        offsetX: x - rect.left,
+        offsetY: y - rect.top,
+      },
+    };
+  }
+  return {
+    point: { x: clientX, y: clientY },
+    state: {
+      docX: clientX + window.scrollX,
+      docY: clientY + window.scrollY,
+      element: null,
+      kind: "placed",
+    },
+  };
+}
+
+async function startSession(
+  debugState: boolean,
+  initialPlacement = false,
+): Promise<void> {
   const myToken = ++sessionToken;
   let disposed = false;
   let rafId = 0;
@@ -53,9 +174,82 @@ async function startSession(debugState: boolean): Promise<void> {
   let inputState: PogoInputState = idlePogoInputState();
   let simulation: PogoSimulation | null = null;
   let terrainWatcher: TerrainWatcher | null = null;
+  let placementRequested = initialPlacement;
+  let placementMode = false;
+  let spawnState: SpawnState = { kind: "auto" };
+  let currentSpawn: Point2D = { x: 0, y: 0 };
 
   const overlay: Overlay = createOverlay({ debugState });
   let currentTerrain: Array<TerrainRect> = [];
+  let currentTerrainElements: Set<Element> = new Set();
+
+  const swallowMouseEvent = (event: MouseEvent): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+  };
+
+  function placeAt(clientX: number, clientY: number): void {
+    if (!simulation) {
+      return;
+    }
+    const next = createPlacedSpawn(
+      clientX,
+      clientY,
+      overlay.host,
+      currentTerrainElements,
+    );
+    spawnState = next.state;
+    currentSpawn = next.point;
+    simulation.setSpawn(currentSpawn);
+    simulation.respawn();
+  }
+
+  const onPlacementClick = (event: MouseEvent): void => {
+    swallowMouseEvent(event);
+    setPlacementMode(false);
+    placeAt(event.clientX, event.clientY);
+  };
+
+  const onPlacementKeyDown = (event: KeyboardEvent): void => {
+    if (event.code !== "Escape" && event.key !== "Escape") {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    setPlacementMode(false);
+  };
+
+  function setPlacementMode(active: boolean): void {
+    placementRequested = active;
+    if (placementMode === active) {
+      return;
+    }
+    placementMode = active;
+    overlay.setPlacementMode(active);
+    if (active) {
+      for (const type of SWALLOWED_MOUSE_EVENTS) {
+        window.addEventListener(type, swallowMouseEvent, true);
+      }
+      window.addEventListener("click", onPlacementClick, true);
+      window.addEventListener("keydown", onPlacementKeyDown, true);
+    } else {
+      for (const type of SWALLOWED_MOUSE_EVENTS) {
+        window.removeEventListener(type, swallowMouseEvent, true);
+      }
+      window.removeEventListener("click", onPlacementClick, true);
+      window.removeEventListener("keydown", onPlacementKeyDown, true);
+    }
+  }
+
+  function togglePlacement(): void {
+    if (!simulation) {
+      placementRequested = !placementRequested;
+      return;
+    }
+    setPlacementMode(!placementMode);
+  }
 
   function handleKey(event: KeyboardEvent, pressed: boolean): void {
     if (pressed && (event.ctrlKey || event.metaKey || event.altKey)) {
@@ -66,6 +260,11 @@ async function startSession(debugState: boolean): Promise<void> {
     }
     if (event.code === "Space") {
       event.preventDefault();
+    }
+    if (pressed && event.code === "KeyP" && !event.repeat && simulation) {
+      event.preventDefault();
+      setPlacementMode(!placementMode);
+      return;
     }
     if (pressed && event.code === "KeyR" && !event.repeat && simulation) {
       simulation.respawn();
@@ -93,6 +292,7 @@ async function startSession(debugState: boolean): Promise<void> {
 
   function destroy(): void {
     disposed = true;
+    setPlacementMode(false);
     if (rafId !== 0) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -108,7 +308,7 @@ async function startSession(debugState: boolean): Promise<void> {
     overlay.destroy();
   }
 
-  activeSession = { destroy };
+  activeSession = { destroy, togglePlacement };
 
   try {
     await loadRapier();
@@ -117,13 +317,14 @@ async function startSession(debugState: boolean): Promise<void> {
     }
     const initialTerrain = collectTerrain(overlay.host);
     currentTerrain = initialTerrain.rects;
-    const initialSpawn = pickSpawnPoint(
+    currentTerrainElements = new Set(initialTerrain.elements);
+    currentSpawn = pickSpawnPoint(
       currentTerrain,
       window.innerWidth,
       window.innerHeight,
     );
     const sim = await createPogoSimulation({
-      spawn: initialSpawn,
+      spawn: currentSpawn,
       stageBounds: viewportBounds(),
       terrain: currentTerrain,
     });
@@ -132,6 +333,9 @@ async function startSession(debugState: boolean): Promise<void> {
       return;
     }
     simulation = sim;
+    if (placementRequested) {
+      setPlacementMode(true);
+    }
 
     terrainWatcher = createTerrainWatcher({
       ignoreRoot: overlay.host,
@@ -139,12 +343,14 @@ async function startSession(debugState: boolean): Promise<void> {
       onDialogOpen: () => {
         overlay.promoteTopLayer();
       },
-      onRebuild: (rects) => {
+      onRebuild: (rects, elements) => {
         currentTerrain = rects;
+        currentTerrainElements = new Set(elements);
+        const resolved = resolveSpawn(spawnState, rects);
+        spawnState = resolved.state;
+        currentSpawn = resolved.point;
         sim.setStageBounds(viewportBounds());
-        sim.setSpawn(
-          pickSpawnPoint(rects, window.innerWidth, window.innerHeight),
-        );
+        sim.setSpawn(currentSpawn);
         sim.setTerrain(rects);
       },
       onScrollDelta: (dxPx, dyPx) => {
@@ -157,6 +363,12 @@ async function startSession(debugState: boolean): Promise<void> {
     window.addEventListener("blur", onBlur);
     document.addEventListener("toggle", onToggleEvent, true);
 
+    const renderDebug = () => ({
+      placement: placementMode,
+      spawn: currentSpawn,
+      spawnKind: spawnState.kind,
+    });
+
     const tick = (timestamp: number): void => {
       if (disposed || myToken !== sessionToken) {
         return;
@@ -165,12 +377,12 @@ async function startSession(debugState: boolean): Promise<void> {
       const dtMs = lastTimestamp === 0 ? 0 : timestamp - lastTimestamp;
       lastTimestamp = timestamp;
       const snapshot = sim.step(dtMs, inputState);
-      overlay.render(snapshot, currentTerrain, "ready");
+      overlay.render(snapshot, currentTerrain, "ready", renderDebug());
       rafId = requestAnimationFrame(tick);
     };
 
     const initialSnapshot = sim.step(0, inputState);
-    overlay.render(initialSnapshot, currentTerrain, "ready");
+    overlay.render(initialSnapshot, currentTerrain, "ready", renderDebug());
     rafId = requestAnimationFrame(tick);
   } catch {
     if (!disposed && myToken === sessionToken) {
@@ -178,9 +390,12 @@ async function startSession(debugState: boolean): Promise<void> {
         colliderRects: [],
         colliders: 0,
         grounded: false,
+        placement: false,
         playerX: 0,
         playerY: 0,
         scrollY: window.scrollY,
+        spawn: { x: 0, y: 0 },
+        spawnKind: "auto",
         topLayer: overlay.isTopLayer(),
         wasm: "error",
       });
@@ -198,6 +413,14 @@ function toggle(): void {
   void startSession(false);
 }
 
+function handlePlaceMessage(): void {
+  if (activeSession) {
+    activeSession.togglePlacement();
+    return;
+  }
+  void startSession(false, true);
+}
+
 function shouldAutoStart(): boolean {
   const params = new URLSearchParams(window.location.search);
   return (
@@ -207,12 +430,14 @@ function shouldAutoStart(): boolean {
 }
 
 chrome.runtime.onMessage.addListener((message: unknown) => {
-  if (
-    typeof message === "object" &&
-    message !== null &&
-    (message as { type?: unknown }).type === "dompogo:toggle"
-  ) {
+  if (typeof message !== "object" || message === null) {
+    return;
+  }
+  const type = (message as { type?: unknown }).type;
+  if (type === "dompogo:toggle") {
     toggle();
+  } else if (type === "dompogo:place") {
+    handlePlaceMessage();
   }
 });
 

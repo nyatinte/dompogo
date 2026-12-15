@@ -3,7 +3,14 @@ import {
   PLAYER_WIDTH,
   TIP_RADIUS,
 } from "./pogo/constants";
+import type { Point2D } from "./pogo/coords";
 import type { PogoSnapshot, TerrainRect } from "./pogo/simulate-types";
+
+export type SpawnDebugInfo = {
+  readonly placement: boolean;
+  readonly spawn: Point2D;
+  readonly spawnKind: "auto" | "placed";
+};
 
 export type DompogoDebugState = {
   readonly wasm: "ready" | "error";
@@ -14,16 +21,21 @@ export type DompogoDebugState = {
   readonly colliders: number;
   readonly scrollY: number;
   readonly topLayer: boolean;
+  readonly placement: boolean;
+  readonly spawn: Point2D;
+  readonly spawnKind: "auto" | "placed";
 };
 
 export type Overlay = {
   readonly host: HTMLDivElement;
   promoteTopLayer(): boolean;
   isTopLayer(): boolean;
+  setPlacementMode(active: boolean): void;
   render(
     snapshot: PogoSnapshot,
     terrain: ReadonlyArray<TerrainRect>,
     wasm: "ready" | "error",
+    spawnDebug: SpawnDebugInfo,
   ): void;
   setDebugState(state: DompogoDebugState): void;
   destroy(): void;
@@ -58,6 +70,26 @@ export function createOverlay(options: OverlayOptions = {}): Overlay {
   canvas.style.cssText =
     "display: block; width: 100%; height: 100%; pointer-events: none;";
   host.appendChild(canvas);
+
+  const badge = document.createElement("div");
+  badge.textContent = "dompogo: click to place (Esc to cancel)";
+  badge.style.cssText = [
+    "display: none",
+    "position: fixed",
+    "top: 12px",
+    "left: 50%",
+    "transform: translateX(-50%)",
+    "padding: 6px 12px",
+    "border-radius: 999px",
+    "background: rgba(15, 23, 42, 0.92)",
+    "color: #f8fafc",
+    "border: 1px solid rgba(56, 189, 248, 0.7)",
+    "font: 600 12px/1.2 system-ui, -apple-system, sans-serif",
+    "letter-spacing: 0.01em",
+    "box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35)",
+    "pointer-events: none",
+  ].join(";");
+  host.appendChild(badge);
 
   const mountTarget = document.documentElement;
   mountTarget.appendChild(host);
@@ -100,6 +132,12 @@ export function createOverlay(options: OverlayOptions = {}): Overlay {
     return isTopLayer();
   }
 
+  function setPlacementMode(active: boolean): void {
+    badge.style.display = active ? "block" : "none";
+    host.style.pointerEvents = active ? "auto" : "none";
+    host.style.cursor = active ? "crosshair" : "";
+  }
+
   function setDebugState(state: DompogoDebugState): void {
     if (!debugState) {
       return;
@@ -111,6 +149,7 @@ export function createOverlay(options: OverlayOptions = {}): Overlay {
     snapshot: PogoSnapshot,
     terrain: ReadonlyArray<TerrainRect>,
     wasm: "ready" | "error",
+    spawnDebug: SpawnDebugInfo,
   ): void {
     const { width, height } = syncCanvasSize();
     if (ctx) {
@@ -173,9 +212,15 @@ export function createOverlay(options: OverlayOptions = {}): Overlay {
       colliderRects: snapshot.colliderRects,
       colliders: snapshot.colliders,
       grounded: snapshot.grounded,
+      placement: spawnDebug.placement,
       playerX: Math.round(snapshot.body.x * 100) / 100,
       playerY: Math.round(snapshot.body.y * 100) / 100,
       scrollY: window.scrollY,
+      spawn: {
+        x: Math.round(spawnDebug.spawn.x * 100) / 100,
+        y: Math.round(spawnDebug.spawn.y * 100) / 100,
+      },
+      spawnKind: spawnDebug.spawnKind,
       topLayer: isTopLayer(),
       wasm,
     });
@@ -185,6 +230,7 @@ export function createOverlay(options: OverlayOptions = {}): Overlay {
 
   return {
     destroy(): void {
+      setPlacementMode(false);
       try {
         if (isTopLayer()) {
           host.hidePopover();
@@ -198,5 +244,6 @@ export function createOverlay(options: OverlayOptions = {}): Overlay {
     promoteTopLayer,
     render,
     setDebugState,
+    setPlacementMode,
   };
 }

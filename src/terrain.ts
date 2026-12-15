@@ -177,6 +177,8 @@ export function collectTerrain(ignoreRoot: Element | null): {
   };
 }
 
+export const SPAWN_CLEARANCE_PX = 24;
+
 export function pickSpawnPoint(
   rects: ReadonlyArray<TerrainRect>,
   viewportWidth: number,
@@ -187,7 +189,7 @@ export function pickSpawnPoint(
   let bestScore = Number.POSITIVE_INFINITY;
 
   for (const rect of rects) {
-    if (rect.top < 24 || rect.top > viewportHeight - 10) {
+    if (rect.top < SPAWN_CLEARANCE_PX || rect.top > viewportHeight - 10) {
       continue;
     }
     const dx =
@@ -214,14 +216,17 @@ export function pickSpawnPoint(
   );
   return {
     x: spawnX,
-    y: Math.max(20, best.top - 24),
+    y: Math.max(20, best.top - SPAWN_CLEARANCE_PX),
   };
 }
 
 export type TerrainWatcherOptions = {
   readonly ignoreRoot: Element;
   readonly initialElements: ReadonlyArray<Element>;
-  readonly onRebuild: (rects: Array<TerrainRect>) => void;
+  readonly onRebuild: (
+    rects: Array<TerrainRect>,
+    elements: Array<Element>,
+  ) => void;
   readonly onScrollDelta: (dxPx: number, dyPx: number) => void;
   readonly onDialogOpen?: () => void;
 };
@@ -311,7 +316,7 @@ export function createTerrainWatcher(
     if (scrollDx !== 0 || scrollDy !== 0) {
       options.onScrollDelta(-scrollDx, -scrollDy);
     }
-    options.onRebuild(rects);
+    options.onRebuild(rects, elements);
   }
 
   function scheduleRebuild(): void {

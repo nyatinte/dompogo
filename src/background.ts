@@ -1,12 +1,17 @@
-function sendToggle(tabId: number | undefined): void {
+type DompogoMessageType = "dompogo:toggle" | "dompogo:place";
+
+function sendTabMessage(
+  tabId: number | undefined,
+  type: DompogoMessageType,
+): void {
   if (tabId === undefined) {
     return;
   }
-  chrome.tabs.sendMessage(tabId, { type: "dompogo:toggle" }).catch(() => {});
+  chrome.tabs.sendMessage(tabId, { type }).catch(() => {});
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  sendToggle(tab.id);
+  sendTabMessage(tab.id, "dompogo:place");
 });
 
 chrome.commands.onCommand.addListener((command) => {
@@ -14,6 +19,6 @@ chrome.commands.onCommand.addListener((command) => {
     return;
   }
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    sendToggle(tabs[0]?.id);
+    sendTabMessage(tabs[0]?.id, "dompogo:toggle");
   });
 });
