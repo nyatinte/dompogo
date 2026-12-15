@@ -89,7 +89,7 @@ function moveFirstBlock(blocks, allRects, baseLeft, frameNo) {
 async function runCurrent() {
   const { allRects, blocks } = makeFixture();
   const viewport = { width: window.innerWidth, height: window.innerHeight };
-  const overlay = createOverlay();
+  const overlay = createOverlay({ debugState: true });
   const initialCollected = collectTerrain(overlay.host).rects.length;
   const spawn = pickSpawnPoint(allRects, viewport.width, viewport.height);
   const simulation = await createPogoSimulation({

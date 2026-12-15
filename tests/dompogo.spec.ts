@@ -58,6 +58,22 @@ const FIXTURE_HTML = `<!doctype html>
 </html>
 `;
 
+const RED_FIXTURE_HTML = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>dompogo red fixture</title>
+    <style>
+      body { margin: 0; padding: 0; min-height: 100vh; }
+      #platform { position: absolute; left: 160px; top: 420px; width: 640px; height: 48px; background: rgb(255, 0, 0); }
+    </style>
+  </head>
+  <body>
+    <div id="platform"></div>
+  </body>
+</html>
+`;
+
 const SPA_HTML = `<!doctype html>
 <html>
   <head>
@@ -149,6 +165,10 @@ async function startFixtureServer(): Promise<{
       }
       if (pathname === "/scroll") {
         res.end(SCROLL_HTML);
+        return;
+      }
+      if (pathname === "/red") {
+        res.end(RED_FIXTURE_HTML);
         return;
       }
       res.end(FIXTURE_HTML);
@@ -337,6 +357,31 @@ test("lands on visible box element with rapier wasm ready", async () => {
 
   const grounded = typedSamples[groundedIndex];
   expectGroundedOnPlatform(grounded, boxRect);
+});
+
+test("opaque rgb(255, 0, 0) box without text is terrain", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${baseUrl}/red?dompogo=1`);
+  const boxRect = await platformRect(page);
+
+  const handle = await page.waitForFunction(
+    () => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw) as DompogoState;
+      return parsed.wasm === "ready" && parsed.grounded ? parsed : null;
+    },
+    undefined,
+    { timeout: 5000, polling: "raf" },
+  );
+
+  const state = (await handle.jsonValue()) as DompogoState;
+  expectGroundedOnPlatform(state, boxRect);
 });
 
 test("wasm initializes on a strict-CSP page", async () => {

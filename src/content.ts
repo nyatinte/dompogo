@@ -4,6 +4,7 @@ import {
   controlFromKeyboard,
   idlePogoInputState,
 } from "./pogo/input";
+import { loadRapier } from "./pogo/rapier-load";
 import { createPogoSimulation } from "./pogo/simulate";
 import type {
   PogoInputState,
@@ -44,7 +45,7 @@ function viewportBounds() {
   };
 }
 
-async function startSession(): Promise<void> {
+async function startSession(debugState: boolean): Promise<void> {
   const myToken = ++sessionToken;
   let disposed = false;
   let rafId = 0;
@@ -53,13 +54,8 @@ async function startSession(): Promise<void> {
   let simulation: PogoSimulation | null = null;
   let terrainWatcher: TerrainWatcher | null = null;
 
-  const overlay: Overlay = createOverlay();
-  let currentTerrain: Array<TerrainRect> = collectTerrain(overlay.host).rects;
-  const initialSpawn = pickSpawnPoint(
-    currentTerrain,
-    window.innerWidth,
-    window.innerHeight,
-  );
+  const overlay: Overlay = createOverlay({ debugState });
+  let currentTerrain: Array<TerrainRect> = [];
 
   function handleKey(event: KeyboardEvent, pressed: boolean): void {
     if (pressed && (event.ctrlKey || event.metaKey || event.altKey)) {
@@ -114,12 +110,18 @@ async function startSession(): Promise<void> {
 
   activeSession = { destroy };
 
-  window.addEventListener("keydown", onKeyDown);
-  window.addEventListener("keyup", onKeyUp);
-  window.addEventListener("blur", onBlur);
-  document.addEventListener("toggle", onToggleEvent, true);
-
   try {
+    await loadRapier();
+    if (disposed || myToken !== sessionToken) {
+      return;
+    }
+    const initialTerrain = collectTerrain(overlay.host);
+    currentTerrain = initialTerrain.rects;
+    const initialSpawn = pickSpawnPoint(
+      currentTerrain,
+      window.innerWidth,
+      window.innerHeight,
+    );
     const sim = await createPogoSimulation({
       spawn: initialSpawn,
       stageBounds: viewportBounds(),
@@ -131,11 +133,9 @@ async function startSession(): Promise<void> {
     }
     simulation = sim;
 
-    currentTerrain = collectTerrain(overlay.host).rects;
-    sim.setTerrain(currentTerrain);
-
     terrainWatcher = createTerrainWatcher({
       ignoreRoot: overlay.host,
+      initialElements: initialTerrain.elements,
       onDialogOpen: () => {
         overlay.promoteTopLayer();
       },
@@ -152,10 +152,16 @@ async function startSession(): Promise<void> {
       },
     });
 
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
+    document.addEventListener("toggle", onToggleEvent, true);
+
     const tick = (timestamp: number): void => {
       if (disposed || myToken !== sessionToken) {
         return;
       }
+      terrainWatcher?.flush();
       const dtMs = lastTimestamp === 0 ? 0 : timestamp - lastTimestamp;
       lastTimestamp = timestamp;
       const snapshot = sim.step(dtMs, inputState);
@@ -189,7 +195,7 @@ function toggle(): void {
     activeSession = null;
     return;
   }
-  void startSession();
+  void startSession(false);
 }
 
 function shouldAutoStart(): boolean {
@@ -211,5 +217,5 @@ chrome.runtime.onMessage.addListener((message: unknown) => {
 });
 
 if (shouldAutoStart()) {
-  void startSession();
+  void startSession(true);
 }

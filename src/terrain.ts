@@ -51,7 +51,9 @@ function isTransparentColor(color: string): boolean {
   if (!color || color === "transparent") {
     return true;
   }
-  const match = color.match(/rgba?\([^)]+,\s*([0-9.]+)\s*\)/);
+  const match = color.match(
+    /^rgba\([^,]+,[^,]+,[^,]+,\s*([0-9.]+)\s*\)$/,
+  );
   if (match) {
     return Number.parseFloat(match[1]) <= 0.01;
   }
@@ -218,6 +220,7 @@ export function pickSpawnPoint(
 
 export type TerrainWatcherOptions = {
   readonly ignoreRoot: Element;
+  readonly initialElements: ReadonlyArray<Element>;
   readonly onRebuild: (rects: Array<TerrainRect>) => void;
   readonly onScrollDelta: (dxPx: number, dyPx: number) => void;
   readonly onDialogOpen?: () => void;
@@ -225,6 +228,7 @@ export type TerrainWatcherOptions = {
 
 export type TerrainWatcher = {
   destroy(): void;
+  flush(): void;
 };
 
 export function createTerrainWatcher(
@@ -234,41 +238,79 @@ export function createTerrainWatcher(
   let destroyed = false;
   let lastScrollX = window.scrollX;
   let lastScrollY = window.scrollY;
+  let pendingScrollDx = 0;
+  let pendingScrollDy = 0;
   let observedElements: Array<Element> = [];
+  const pendingResizeInitial = new WeakSet<Element>();
+  const pendingIntersectionInitial = new WeakSet<Element>();
 
-  const resizeObserver = new ResizeObserver(() => {
-    scheduleRebuild();
+  const resizeObserver = new ResizeObserver((entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      if (pendingResizeInitial.delete(entry.target)) {
+        continue;
+      }
+      changed = true;
+    }
+    if (changed) {
+      scheduleRebuild();
+    }
   });
 
-  const intersectionObserver = new IntersectionObserver(() => {
-    scheduleRebuild();
+  const intersectionObserver = new IntersectionObserver((entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      if (pendingIntersectionInitial.delete(entry.target)) {
+        continue;
+      }
+      changed = true;
+    }
+    if (changed) {
+      scheduleRebuild();
+    }
   });
 
-  function syncElementObservers(elements: Array<Element>): void {
+  function syncElementObservers(
+    elements: ReadonlyArray<Element>,
+  ): void {
     const nextSet = new Set(elements);
     for (const el of observedElements) {
       if (!nextSet.has(el)) {
         resizeObserver.unobserve(el);
         intersectionObserver.unobserve(el);
+        pendingResizeInitial.delete(el);
+        pendingIntersectionInitial.delete(el);
       }
     }
     const prevSet = new Set(observedElements);
     for (const el of elements) {
       if (!prevSet.has(el)) {
+        pendingResizeInitial.add(el);
+        pendingIntersectionInitial.add(el);
         resizeObserver.observe(el);
         intersectionObserver.observe(el);
       }
     }
-    observedElements = elements;
+    observedElements = [...elements];
   }
 
   function rebuildNow(): void {
-    rafId = 0;
+    if (rafId !== 0) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     if (destroyed) {
       return;
     }
     const { elements, rects } = collectTerrain(options.ignoreRoot);
     syncElementObservers(elements);
+    const scrollDx = pendingScrollDx;
+    const scrollDy = pendingScrollDy;
+    pendingScrollDx = 0;
+    pendingScrollDy = 0;
+    if (scrollDx !== 0 || scrollDy !== 0) {
+      options.onScrollDelta(-scrollDx, -scrollDy);
+    }
     options.onRebuild(rects);
   }
 
@@ -286,9 +328,8 @@ export function createTerrainWatcher(
     const dy = nextY - lastScrollY;
     lastScrollX = nextX;
     lastScrollY = nextY;
-    if (dx !== 0 || dy !== 0) {
-      options.onScrollDelta(-dx, -dy);
-    }
+    pendingScrollDx += dx;
+    pendingScrollDy += dy;
     scheduleRebuild();
   }
 
@@ -324,10 +365,17 @@ export function createTerrainWatcher(
     subtree: true,
   });
 
+  syncElementObservers(options.initialElements);
+
   window.addEventListener("scroll", onScroll, { capture: true, passive: true });
   window.addEventListener("resize", scheduleRebuild, { passive: true });
 
   return {
+    flush(): void {
+      if (rafId !== 0) {
+        rebuildNow();
+      }
+    },
     destroy(): void {
       destroyed = true;
       if (rafId !== 0) {

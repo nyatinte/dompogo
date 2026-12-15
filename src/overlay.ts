@@ -29,7 +29,12 @@ export type Overlay = {
   destroy(): void;
 };
 
-export function createOverlay(): Overlay {
+export type OverlayOptions = {
+  readonly debugState?: boolean;
+};
+
+export function createOverlay(options: OverlayOptions = {}): Overlay {
+  const debugState = options.debugState === true;
   const host = document.createElement("div");
   host.id = "dompogo-overlay";
   host.setAttribute("popover", "manual");
@@ -96,6 +101,9 @@ export function createOverlay(): Overlay {
   }
 
   function setDebugState(state: DompogoDebugState): void {
+    if (!debugState) {
+      return;
+    }
     host.setAttribute("data-dompogo-state", JSON.stringify(state));
   }
 
