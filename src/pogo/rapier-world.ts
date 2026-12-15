@@ -202,10 +202,13 @@ export function createPogoWorld(
     let normal: Point2D | null = null;
     for (const other of contacts) {
       world.contactPair(collider, other, (manifold, flipped) => {
-        if (normal) {
+        if (normal || manifold.numContacts() === 0) {
           return;
         }
         const vector = manifold.normal();
+        if (vector.x === 0 && vector.y === 0) {
+          return;
+        }
         // Rapier reports normal from collider1 -> collider2; negate when not flipped so it points from terrain into the player collider.
         const sign = flipped ? 1 : -1;
         normal = { x: vector.x * sign, y: vector.y * sign };
