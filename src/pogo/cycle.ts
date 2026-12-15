@@ -17,9 +17,9 @@ import {
 } from "./constants";
 import { pxToMeters } from "./coords";
 import { resolveContacts, updatePivot } from "./contact";
-import { computeLaunchSpeedPxPerSec } from "./launch";
+import { computeLaunchDirection, computeLaunchSpeedPxPerSec } from "./launch";
 import type { PogoWorld } from "./rapier-world";
-import { stepAngularVelocity } from "./rotation";
+import { applyStickLock, stepAngularVelocity } from "./rotation";
 import type { PogoTunables } from "./tune";
 import type { SimulationState } from "./simulate-state";
 import type { PogoInputState } from "./simulate-types";
@@ -61,26 +61,33 @@ function launch(
 ): void {
   const launchBoost = consumeBoostOnLaunch(state.boostState, input.jump);
   state.boostState = launchBoost.nextState;
-  const speedPxPerSec = computeLaunchSpeedPxPerSec(
-    {
-      boosted: launchBoost.boosted,
-      chargeLevel: computeChargeLevel(state.chargeMs, tune),
-      impactSpeedPxPerSec: state.impactSpeedPxPerSec,
-    },
-    tune,
-  );
+  const consecutiveBoost = launchBoost.boosted && state.previousLaunchBoosted;
+  const speedPxPerSec = computeLaunchSpeedPxPerSec({
+    boosted: launchBoost.boosted,
+    chargeLevel: computeChargeLevel(state.chargeMs, tune),
+    consecutiveBoost,
+    impactSpeedPxPerSec: state.impactSpeedPxPerSec,
+  });
+  state.previousLaunchBoosted = launchBoost.boosted;
   const rot = rig.torsoBody.rotation();
   const axis = { x: -Math.sin(rot), y: Math.cos(rot) };
+  const launchDirection = computeLaunchDirection(
+    axis,
+    state.groundNormal,
+    tune.launchStickWeight,
+    tune.launchNormalWeight,
+  );
   const velocity = rig.stickBody.linvel();
-  const axisSpeed = velocity.x * axis.x + velocity.y * axis.y;
+  const directionSpeed =
+    velocity.x * launchDirection.x + velocity.y * launchDirection.y;
   const launchSpeedM = pxToMeters(speedPxPerSec);
   state.appliedAngularDegPerSec *= BOUNCE_ANGULAR_KEEP;
   rig.setJointLength(REST_LENGTH_M);
   rig.setMotor(REST_LENGTH_M, SPRING_LAUNCH_STIFFNESS, SPRING_LAUNCH_DAMPING);
   rig.setKinematics(
     {
-      x: velocity.x + (launchSpeedM - axisSpeed) * axis.x,
-      y: velocity.y + (launchSpeedM - axisSpeed) * axis.y,
+      x: velocity.x + (launchSpeedM - directionSpeed) * launchDirection.x,
+      y: velocity.y + (launchSpeedM - directionSpeed) * launchDirection.y,
     },
     state.appliedAngularDegPerSec,
   );
@@ -107,15 +114,25 @@ export function stepPogo(
   state.prevHeld = input.jump;
 
   const stickVelocity = rig.stickBody.linvel();
+  const wallNormals = rig
+    .contactNormals()
+    .filter((normal) => Math.abs(normal.x) > normal.y);
+  const locked = applyStickLock(
+    state.appliedAngularDegPerSec,
+    rotationInput(input),
+    wallNormals,
+  );
+  state.appliedAngularDegPerSec = locked.angularDegPerSec;
   const previousDegPerSec = state.appliedAngularDegPerSec;
   const nextDegPerSec = stepAngularVelocity(
     previousDegPerSec,
-    rotationInput(input),
+    locked.inputDir,
     FIXED_STEP_SEC,
     {
-      accelDegPerSec2: tune.rotationAccelDegPerSec2,
+      accelDegPerSec2: tune.rotationMaxDegPerSec / tune.rotationRampSec,
       maxDegPerSec: tune.rotationMaxDegPerSec,
-      releaseDecelDegPerSec2: tune.rotationReleaseDecelDegPerSec2,
+      releaseDecelDegPerSec2:
+        tune.rotationMaxDegPerSec / tune.rotationReleaseCoastSec,
     },
   );
   state.appliedAngularDegPerSec = nextDegPerSec;
@@ -201,6 +218,7 @@ export function resetPogo(
   state.impactSpeedPxPerSec = 0;
   state.launchOnRelease = false;
   state.boostState = createBoostState();
+  state.previousLaunchBoosted = false;
   state.ouchFlashRemainingMs = 0;
   state.appliedAngularDegPerSec = 0;
   state.groundNormal = null;

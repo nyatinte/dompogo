@@ -46,3 +46,32 @@ export function stepAngularVelocity(
     model.accelDegPerSec2 * dtSec,
   );
 }
+
+export type StickLockResult = {
+  readonly angularDegPerSec: number;
+  readonly inputDir: number;
+};
+
+export function applyStickLock(
+  angularDegPerSec: number,
+  inputDir: number,
+  wallNormals: ReadonlyArray<{ readonly x: number; readonly y: number }>,
+): StickLockResult {
+  if (wallNormals.length === 0) {
+    return { angularDegPerSec, inputDir };
+  }
+  const inputPushesIntoWall = wallNormals.some(
+    (normal) => inputDir * normal.x < 0,
+  );
+  const spinPushesIntoWall = wallNormals.some(
+    (normal) => angularDegPerSec * normal.x < 0,
+  );
+  const lockedAngular =
+    inputPushesIntoWall || spinPushesIntoWall || inputDir === 0
+      ? 0
+      : angularDegPerSec;
+  return {
+    angularDegPerSec: lockedAngular,
+    inputDir: inputPushesIntoWall ? 0 : inputDir,
+  };
+}

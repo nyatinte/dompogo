@@ -50,6 +50,7 @@ export type PogoWorld = {
   torsoPose(): Pose;
   tipPose(): Pose;
   bodyCenterStage(): Point2D;
+  contactNormals(): Array<Point2D>;
   tipNormal(): Point2D | null;
   torsoNormal(): Point2D | null;
   setJointLength(lengthM: number): void;
@@ -197,29 +198,32 @@ export function createPogoWorld(
     return Math.hypot(torso.x - tip.x, torso.y - tip.y);
   }
 
-  function findTerrainContact(collider: Collider): Point2D | null {
+  function findTerrainContacts(collider: Collider): Array<Point2D> {
     const contacts: Array<Collider> = [];
     world.contactPairsWith(collider, (other) => {
       if (terrainHandles.has(other.handle)) {
         contacts.push(other);
       }
     });
-    let normal: Point2D | null = null;
+    const normals: Array<Point2D> = [];
     for (const other of contacts) {
       world.contactPair(collider, other, (manifold, flipped) => {
-        if (normal || manifold.numContacts() === 0) {
+        if (manifold.numContacts() === 0) {
           return;
         }
         const vector = manifold.normal();
         if (vector.x === 0 && vector.y === 0) {
           return;
         }
-        // Rapier reports normal from collider1 -> collider2; negate when not flipped so it points from terrain into the player collider.
         const sign = flipped ? 1 : -1;
-        normal = { x: vector.x * sign, y: vector.y * sign };
+        normals.push({ x: vector.x * sign, y: vector.y * sign });
       });
     }
-    return normal;
+    return normals;
+  }
+
+  function findTerrainContact(collider: Collider): Point2D | null {
+    return findTerrainContacts(collider)[0] ?? null;
   }
 
   function createPivot(): void {
@@ -266,6 +270,10 @@ export function createPogoWorld(
     },
     colliderCount: () => terrainColliders.length,
     colliderRects: () => currentTerrainRects,
+    contactNormals: () => [
+      ...findTerrainContacts(tipCollider),
+      ...findTerrainContacts(torsoCollider),
+    ],
     createPivot,
     destroy(): void {
       removePivot();
