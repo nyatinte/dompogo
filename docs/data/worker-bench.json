@@ -1,0 +1,1131 @@
+{
+  "generatedAt": "2026-12-15T15:55:27.444Z",
+  "chromium": {
+    "product": "Chrome/160.0.8195.19",
+    "revision": "@5a8465c2f0d8a642643ed08b19b7070c354b5cad",
+    "browserUserAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36"
+  },
+  "feasibility": {
+    "extensionPagesCsp": {
+      "default": "script-src 'self'; object-src 'self';",
+      "wasmUnsafeEval": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+    },
+    "targets": {
+      "local-no-csp": {
+        "defaultCsp": {
+          "url": "http://127.0.0.1:9300/plain?dompogo=1",
+          "finalUrl": "http://127.0.0.1:9300/plain?dompogo=1",
+          "httpStatus": 200,
+          "cspHeader": null,
+          "probe": {
+            "cspViolations": [],
+            "done": true,
+            "extensionUrlWorker": {
+              "ok": false,
+              "name": "SecurityError",
+              "message": "Failed to construct 'Worker': Script at 'chrome-extension://labipoloacjnfmjbockajpekaflhblkd/worker-probe.js' cannot be accessed from origin 'http://127.0.0.1:9300'.",
+              "label": "extension-url-worker"
+            },
+            "blobWorker": {
+              "ok": true,
+              "label": "blob-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            },
+            "iframeWorker": {
+              "ok": true,
+              "label": "iframe-hosted-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "error",
+                "name": "CompileError",
+                "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because neither 'wasm-eval' nor 'unsafe-eval' is an allowed source of script in the following Content Security Policy directive: \"script-src 'self'\"."
+              }
+            },
+            "canvasTransferToWorker": {
+              "ok": true,
+              "label": "offscreen-canvas-to-iframe-worker",
+              "reply": {
+                "ok": true,
+                "pixel": [
+                  255,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            },
+            "offscreenWorker": {
+              "ok": true,
+              "label": "offscreen-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "error",
+                "name": "CompileError",
+                "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because neither 'wasm-eval' nor 'unsafe-eval' is an allowed source of script in the following Content Security Policy directive: \"script-src 'self'\"."
+              }
+            }
+          },
+          "canvas": {
+            "overlayCanvasPresent": true,
+            "overlayHasContext": true,
+            "overlayTransfer": {
+              "ok": false,
+              "name": "InvalidStateError",
+              "message": "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+            },
+            "freshCanvasTransfer": {
+              "ok": true,
+              "value": {
+                "width": 300,
+                "height": 150,
+                "type": "[object OffscreenCanvas]"
+              }
+            }
+          },
+          "console": []
+        },
+        "wasmUnsafeEvalCsp": {
+          "url": "http://127.0.0.1:9300/plain?dompogo=1",
+          "finalUrl": "http://127.0.0.1:9300/plain?dompogo=1",
+          "httpStatus": 200,
+          "cspHeader": null,
+          "probe": {
+            "cspViolations": [],
+            "done": true,
+            "extensionUrlWorker": {
+              "ok": false,
+              "name": "SecurityError",
+              "message": "Failed to construct 'Worker': Script at 'chrome-extension://cfjepgpedloegilkediapenipjnkedha/worker-probe.js' cannot be accessed from origin 'http://127.0.0.1:9300'.",
+              "label": "extension-url-worker"
+            },
+            "blobWorker": {
+              "ok": true,
+              "label": "blob-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            },
+            "iframeWorker": {
+              "ok": true,
+              "label": "iframe-hosted-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            },
+            "canvasTransferToWorker": {
+              "ok": true,
+              "label": "offscreen-canvas-to-iframe-worker",
+              "reply": {
+                "ok": true,
+                "pixel": [
+                  255,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            },
+            "offscreenWorker": {
+              "ok": true,
+              "label": "offscreen-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            }
+          },
+          "canvas": {
+            "overlayCanvasPresent": true,
+            "overlayHasContext": true,
+            "overlayTransfer": {
+              "ok": false,
+              "name": "InvalidStateError",
+              "message": "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+            },
+            "freshCanvasTransfer": {
+              "ok": true,
+              "value": {
+                "width": 300,
+                "height": 150,
+                "type": "[object OffscreenCanvas]"
+              }
+            }
+          },
+          "console": []
+        }
+      },
+      "local-strict-csp": {
+        "defaultCsp": {
+          "url": "http://127.0.0.1:9300/strict?dompogo=1",
+          "finalUrl": "http://127.0.0.1:9300/strict?dompogo=1",
+          "httpStatus": 200,
+          "cspHeader": "default-src 'self'; script-src 'self'; style-src 'self'",
+          "probe": {
+            "cspViolations": [],
+            "done": true,
+            "extensionUrlWorker": {
+              "ok": false,
+              "name": "SecurityError",
+              "message": "Failed to construct 'Worker': Script at 'chrome-extension://labipoloacjnfmjbockajpekaflhblkd/worker-probe.js' cannot be accessed from origin 'http://127.0.0.1:9300'.",
+              "label": "extension-url-worker"
+            },
+            "blobWorker": {
+              "ok": false,
+              "label": "blob-worker",
+              "name": "ErrorEvent",
+              "message": "worker onerror with empty message",
+              "filename": null,
+              "lineno": null,
+              "colno": null
+            },
+            "iframeWorker": {
+              "ok": true,
+              "label": "iframe-hosted-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "error",
+                "name": "CompileError",
+                "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because neither 'wasm-eval' nor 'unsafe-eval' is an allowed source of script in the following Content Security Policy directive: \"script-src 'self'\"."
+              }
+            },
+            "canvasTransferToWorker": {
+              "ok": true,
+              "label": "offscreen-canvas-to-iframe-worker",
+              "reply": {
+                "ok": true,
+                "pixel": [
+                  255,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            },
+            "offscreenWorker": {
+              "ok": true,
+              "label": "offscreen-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "error",
+                "name": "CompileError",
+                "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because neither 'wasm-eval' nor 'unsafe-eval' is an allowed source of script in the following Content Security Policy directive: \"script-src 'self'\"."
+              }
+            }
+          },
+          "canvas": {
+            "overlayCanvasPresent": true,
+            "overlayHasContext": true,
+            "overlayTransfer": {
+              "ok": false,
+              "name": "InvalidStateError",
+              "message": "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+            },
+            "freshCanvasTransfer": {
+              "ok": true,
+              "value": {
+                "width": 300,
+                "height": 150,
+                "type": "[object OffscreenCanvas]"
+              }
+            }
+          },
+          "console": [
+            {
+              "source": "security",
+              "level": "error",
+              "text": "Creating a worker from 'blob:http://127.0.0.1:9300/a34c0c66-d6fb-4a64-aa22-2af5f4be2d1b' violates the following Content Security Policy directive: \"script-src 'self'\". Note that 'worker-src' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked.",
+              "url": "chrome-extension://labipoloacjnfmjbockajpekaflhblkd/probe.js"
+            }
+          ]
+        },
+        "wasmUnsafeEvalCsp": {
+          "url": "http://127.0.0.1:9300/strict?dompogo=1",
+          "finalUrl": "http://127.0.0.1:9300/strict?dompogo=1",
+          "httpStatus": 200,
+          "cspHeader": "default-src 'self'; script-src 'self'; style-src 'self'",
+          "probe": {
+            "cspViolations": [],
+            "done": true,
+            "extensionUrlWorker": {
+              "ok": false,
+              "name": "SecurityError",
+              "message": "Failed to construct 'Worker': Script at 'chrome-extension://cfjepgpedloegilkediapenipjnkedha/worker-probe.js' cannot be accessed from origin 'http://127.0.0.1:9300'.",
+              "label": "extension-url-worker"
+            },
+            "blobWorker": {
+              "ok": false,
+              "label": "blob-worker",
+              "name": "ErrorEvent",
+              "message": "worker onerror with empty message",
+              "filename": null,
+              "lineno": null,
+              "colno": null
+            },
+            "iframeWorker": {
+              "ok": true,
+              "label": "iframe-hosted-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            },
+            "canvasTransferToWorker": {
+              "ok": true,
+              "label": "offscreen-canvas-to-iframe-worker",
+              "reply": {
+                "ok": true,
+                "pixel": [
+                  255,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            },
+            "offscreenWorker": {
+              "ok": true,
+              "label": "offscreen-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            }
+          },
+          "canvas": {
+            "overlayCanvasPresent": true,
+            "overlayHasContext": true,
+            "overlayTransfer": {
+              "ok": false,
+              "name": "InvalidStateError",
+              "message": "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+            },
+            "freshCanvasTransfer": {
+              "ok": true,
+              "value": {
+                "width": 300,
+                "height": 150,
+                "type": "[object OffscreenCanvas]"
+              }
+            }
+          },
+          "console": [
+            {
+              "source": "security",
+              "level": "error",
+              "text": "Creating a worker from 'blob:http://127.0.0.1:9300/79fc1284-b954-4fde-8bea-074cda459e9d' violates the following Content Security Policy directive: \"script-src 'self'\". Note that 'worker-src' was not explicitly set, so 'script-src' is used as a fallback. The action has been blocked.",
+              "url": "chrome-extension://cfjepgpedloegilkediapenipjnkedha/probe.js"
+            }
+          ]
+        }
+      },
+      "github": {
+        "defaultCsp": {
+          "url": "https://github.com/nyatinte",
+          "finalUrl": "https://github.com/nyatinte",
+          "httpStatus": 200,
+          "cspHeader": "default-src 'none'; base-uri 'self'; child-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/; connect-src 'self' uploads.github.com www.githubstatus.com collector.github.com raw.githubusercontent.com api.github.com github-cloud.s3.amazonaws.com github-production-repository-file-5c1aeb.s3.amazonaws.com github-production-upload-manifest-file-7fdce7.s3.amazonaws.com github-production-user-asset-6210df.s3.amazonaws.com *.rel.tunnels.api.visualstudio.com wss://*.rel.tunnels.api.visualstudio.com github.githubassets.com objects-origin.githubusercontent.com copilot-proxy.githubusercontent.com proxy.individual.githubcopilot.com proxy.business.githubcopilot.com proxy.enterprise.githubcopilot.com *.actions.githubusercontent.com wss://*.actions.githubusercontent.com productionresultssa0.blob.core.windows.net productionresultssa1.blob.core.windows.net productionresultssa2.blob.core.windows.net productionresultssa3.blob.core.windows.net productionresultssa4.blob.core.windows.net productionresultssa5.blob.core.windows.net productionresultssa6.blob.core.windows.net productionresultssa7.blob.core.windows.net productionresultssa8.blob.core.windows.net productionresultssa9.blob.core.windows.net productionresultssa10.blob.core.windows.net productionresultssa11.blob.core.windows.net productionresultssa12.blob.core.windows.net productionresultssa13.blob.core.windows.net productionresultssa14.blob.core.windows.net productionresultssa15.blob.core.windows.net productionresultssa16.blob.core.windows.net productionresultssa17.blob.core.windows.net productionresultssa18.blob.core.windows.net productionresultssa19.blob.core.windows.net productionresultssa30.blob.core.windows.net productionresultssa31.blob.core.windows.net productionresultssa32.blob.core.windows.net github-production-repository-image-32fea6.s3.amazonaws.com github-production-release-asset-2e65be.s3.amazonaws.com insights.github.com wss://alive.github.com wss://alive-staging.github.com api.githubcopilot.com api.individual.githubcopilot.com api.business.githubcopilot.com api.enterprise.githubcopilot.com wss://*.wps.githubcopilot.com wss://production-copilot-host.webpubsub.azure.com wss://production-copilot-host-centralus.webpubsub.azure.com wss://production-copilot-host-centralus-02.webpubsub.azure.com wss://production-copilot-host-westus.webpubsub.azure.com wss://production-copilot-host-westus3.webpubsub.azure.com wss://production-copilot-host-eastasia.webpubsub.azure.com wss://production-copilot-host-austriaeast.webpubsub.azure.com api.github.com/cmc_internal/api/; font-src github.githubassets.com; form-action 'self' github.com gist.github.com copilot-workspace.githubnext.com objects-origin.githubusercontent.com; frame-ancestors 'none'; frame-src viewscreen.githubusercontent.com notebooks.githubusercontent.com; img-src 'self' data: blob: github.githubassets.com media.githubusercontent.com camo.githubusercontent.com identicons.github.com avatars.githubusercontent.com private-avatars.githubusercontent.com github-cloud.s3.amazonaws.com objects.githubusercontent.com release-assets.githubusercontent.com secured-user-images.githubusercontent.com user-images.githubusercontent.com private-user-images.githubusercontent.com opengraph.githubassets.com repository-images.githubusercontent.com marketplace-screenshots.githubusercontent.com copilotprodattachments.blob.core.windows.net/github-production-copilot-attachments/ github-production-user-asset-6210df.s3.amazonaws.com customer-stories-feed.github.com spotlights-feed.github.com explore-feed.github.com *.googleusercontent.com objects-origin.githubusercontent.com *.githubusercontent.com; manifest-src 'self'; media-src github.com user-images.githubusercontent.com secured-user-images.githubusercontent.com private-user-images.githubusercontent.com github-production-user-asset-6210df.s3.amazonaws.com gist.github.com github.githubassets.com; script-src github.githubassets.com 'sha256-+D3+LhYz9bZBtsazCRSPxwl8FU0FMniY0oHhrensE04='; style-src 'unsafe-inline' github.githubassets.com; upgrade-insecure-requests; worker-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/",
+          "probe": {
+            "cspViolations": [],
+            "done": true,
+            "extensionUrlWorker": {
+              "ok": false,
+              "name": "SecurityError",
+              "message": "Failed to construct 'Worker': Script at 'chrome-extension://labipoloacjnfmjbockajpekaflhblkd/worker-probe.js' cannot be accessed from origin 'https://github.com'.",
+              "label": "extension-url-worker"
+            },
+            "blobWorker": {
+              "ok": false,
+              "label": "blob-worker",
+              "name": "ErrorEvent",
+              "message": "worker onerror with empty message",
+              "filename": null,
+              "lineno": null,
+              "colno": null
+            },
+            "iframeWorker": {
+              "ok": true,
+              "label": "iframe-hosted-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "error",
+                "name": "CompileError",
+                "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because neither 'wasm-eval' nor 'unsafe-eval' is an allowed source of script in the following Content Security Policy directive: \"script-src 'self'\"."
+              }
+            },
+            "canvasTransferToWorker": {
+              "ok": true,
+              "label": "offscreen-canvas-to-iframe-worker",
+              "reply": {
+                "ok": true,
+                "pixel": [
+                  255,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            },
+            "offscreenWorker": {
+              "ok": true,
+              "label": "offscreen-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "error",
+                "name": "CompileError",
+                "message": "WebAssembly.instantiate(): Compiling or instantiating WebAssembly module violates the following Content Security policy directive because neither 'wasm-eval' nor 'unsafe-eval' is an allowed source of script in the following Content Security Policy directive: \"script-src 'self'\"."
+              }
+            }
+          },
+          "canvas": {
+            "overlayCanvasPresent": true,
+            "overlayHasContext": true,
+            "overlayTransfer": {
+              "ok": false,
+              "name": "InvalidStateError",
+              "message": "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+            },
+            "freshCanvasTransfer": {
+              "ok": true,
+              "value": {
+                "width": 300,
+                "height": 150,
+                "type": "[object OffscreenCanvas]"
+              }
+            }
+          },
+          "console": [
+            {
+              "source": "security",
+              "level": "error",
+              "text": "Creating a worker from 'blob:https://github.com/81302d12-fd11-40f1-af9a-7a72ca533876' violates the following Content Security Policy directive: \"worker-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/\". The action has been blocked.",
+              "url": "chrome-extension://labipoloacjnfmjbockajpekaflhblkd/probe.js"
+            }
+          ]
+        },
+        "wasmUnsafeEvalCsp": {
+          "url": "https://github.com/nyatinte",
+          "finalUrl": "https://github.com/nyatinte",
+          "httpStatus": 200,
+          "cspHeader": "default-src 'none'; base-uri 'self'; child-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/; connect-src 'self' uploads.github.com www.githubstatus.com collector.github.com raw.githubusercontent.com api.github.com github-cloud.s3.amazonaws.com github-production-repository-file-5c1aeb.s3.amazonaws.com github-production-upload-manifest-file-7fdce7.s3.amazonaws.com github-production-user-asset-6210df.s3.amazonaws.com *.rel.tunnels.api.visualstudio.com wss://*.rel.tunnels.api.visualstudio.com github.githubassets.com objects-origin.githubusercontent.com copilot-proxy.githubusercontent.com proxy.individual.githubcopilot.com proxy.business.githubcopilot.com proxy.enterprise.githubcopilot.com *.actions.githubusercontent.com wss://*.actions.githubusercontent.com productionresultssa0.blob.core.windows.net productionresultssa1.blob.core.windows.net productionresultssa2.blob.core.windows.net productionresultssa3.blob.core.windows.net productionresultssa4.blob.core.windows.net productionresultssa5.blob.core.windows.net productionresultssa6.blob.core.windows.net productionresultssa7.blob.core.windows.net productionresultssa8.blob.core.windows.net productionresultssa9.blob.core.windows.net productionresultssa10.blob.core.windows.net productionresultssa11.blob.core.windows.net productionresultssa12.blob.core.windows.net productionresultssa13.blob.core.windows.net productionresultssa14.blob.core.windows.net productionresultssa15.blob.core.windows.net productionresultssa16.blob.core.windows.net productionresultssa17.blob.core.windows.net productionresultssa18.blob.core.windows.net productionresultssa19.blob.core.windows.net productionresultssa30.blob.core.windows.net productionresultssa31.blob.core.windows.net productionresultssa32.blob.core.windows.net github-production-repository-image-32fea6.s3.amazonaws.com github-production-release-asset-2e65be.s3.amazonaws.com insights.github.com wss://alive.github.com wss://alive-staging.github.com api.githubcopilot.com api.individual.githubcopilot.com api.business.githubcopilot.com api.enterprise.githubcopilot.com wss://*.wps.githubcopilot.com wss://production-copilot-host.webpubsub.azure.com wss://production-copilot-host-centralus.webpubsub.azure.com wss://production-copilot-host-centralus-02.webpubsub.azure.com wss://production-copilot-host-westus.webpubsub.azure.com wss://production-copilot-host-westus3.webpubsub.azure.com wss://production-copilot-host-eastasia.webpubsub.azure.com wss://production-copilot-host-austriaeast.webpubsub.azure.com api.github.com/cmc_internal/api/; font-src github.githubassets.com; form-action 'self' github.com gist.github.com copilot-workspace.githubnext.com objects-origin.githubusercontent.com; frame-ancestors 'none'; frame-src viewscreen.githubusercontent.com notebooks.githubusercontent.com; img-src 'self' data: blob: github.githubassets.com media.githubusercontent.com camo.githubusercontent.com identicons.github.com avatars.githubusercontent.com private-avatars.githubusercontent.com github-cloud.s3.amazonaws.com objects.githubusercontent.com release-assets.githubusercontent.com secured-user-images.githubusercontent.com user-images.githubusercontent.com private-user-images.githubusercontent.com opengraph.githubassets.com repository-images.githubusercontent.com marketplace-screenshots.githubusercontent.com copilotprodattachments.blob.core.windows.net/github-production-copilot-attachments/ github-production-user-asset-6210df.s3.amazonaws.com customer-stories-feed.github.com spotlights-feed.github.com explore-feed.github.com *.googleusercontent.com objects-origin.githubusercontent.com *.githubusercontent.com; manifest-src 'self'; media-src github.com user-images.githubusercontent.com secured-user-images.githubusercontent.com private-user-images.githubusercontent.com github-production-user-asset-6210df.s3.amazonaws.com gist.github.com github.githubassets.com; script-src github.githubassets.com 'sha256-+D3+LhYz9bZBtsazCRSPxwl8FU0FMniY0oHhrensE04='; style-src 'unsafe-inline' github.githubassets.com; upgrade-insecure-requests; worker-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/",
+          "probe": {
+            "cspViolations": [],
+            "done": true,
+            "extensionUrlWorker": {
+              "ok": false,
+              "name": "SecurityError",
+              "message": "Failed to construct 'Worker': Script at 'chrome-extension://cfjepgpedloegilkediapenipjnkedha/worker-probe.js' cannot be accessed from origin 'https://github.com'.",
+              "label": "extension-url-worker"
+            },
+            "blobWorker": {
+              "ok": false,
+              "label": "blob-worker",
+              "name": "ErrorEvent",
+              "message": "worker onerror with empty message",
+              "filename": null,
+              "lineno": null,
+              "colno": null
+            },
+            "iframeWorker": {
+              "ok": true,
+              "label": "iframe-hosted-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            },
+            "canvasTransferToWorker": {
+              "ok": true,
+              "label": "offscreen-canvas-to-iframe-worker",
+              "reply": {
+                "ok": true,
+                "pixel": [
+                  255,
+                  0,
+                  0,
+                  255
+                ]
+              }
+            },
+            "offscreenWorker": {
+              "ok": true,
+              "label": "offscreen-worker",
+              "reply": {
+                "reply": "pong",
+                "wasm": "ok"
+              }
+            }
+          },
+          "canvas": {
+            "overlayCanvasPresent": true,
+            "overlayHasContext": true,
+            "overlayTransfer": {
+              "ok": false,
+              "name": "InvalidStateError",
+              "message": "Failed to execute 'transferControlToOffscreen' on 'HTMLCanvasElement': Cannot transfer control from a canvas that has a rendering context."
+            },
+            "freshCanvasTransfer": {
+              "ok": true,
+              "value": {
+                "width": 300,
+                "height": 150,
+                "type": "[object OffscreenCanvas]"
+              }
+            }
+          },
+          "console": [
+            {
+              "source": "security",
+              "level": "error",
+              "text": "Creating a worker from 'blob:https://github.com/79207943-4c98-4c73-b317-a7ae3438ba31' violates the following Content Security Policy directive: \"worker-src github.githubassets.com github.com/assets-cdn/worker/ github.com/assets/ gist.github.com/assets-cdn/worker/\". The action has been blocked.",
+              "url": "chrome-extension://cfjepgpedloegilkediapenipjnkedha/probe.js"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "benchmark": {
+    "command": "node bench/build.mjs && node bench/bench.mjs",
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "warmupFrames": 60,
+    "measuredFrames": 600,
+    "fixture": "local page with N absolutely positioned 14x14 blocks in an 18px grid; each frame blocks[0].style.left toggles by 1px so terrain changes every frame; current mode calls collectTerrain + sim.setTerrain(all rects) + sim.step + overlay.render each frame; worker mode collects terrain, diffs rects, posts diffs+input to an extension-origin iframe-hosted worker running Rapier + OffscreenCanvas draw, and receives player state",
+    "runs": {
+      "current-50": {
+        "url": "http://127.0.0.1:9300/?bench=1&colliders=50&mode=current",
+        "wallMs": 11231,
+        "consoleErrors": [],
+        "done": true,
+        "requestedColliders": 50,
+        "mode": "current",
+        "fixtureBlocks": 50,
+        "collectedColliders": 50,
+        "simulatedColliders": 50,
+        "spawn": {
+          "x": 271,
+          "y": 116
+        },
+        "warmupFrames": 60,
+        "measuredFrames": 600,
+        "phases": {
+          "terrainSync": {
+            "count": 600,
+            "minMs": 0.3,
+            "medianMs": 0.5,
+            "meanMs": 0.49,
+            "p95Ms": 0.7,
+            "maxMs": 2.7,
+            "stdevMs": 0.155
+          },
+          "terrainCollect": {
+            "count": 600,
+            "minMs": 0.2,
+            "medianMs": 0.4,
+            "meanMs": 0.37,
+            "p95Ms": 0.5,
+            "maxMs": 2.6,
+            "stdevMs": 0.141
+          },
+          "terrainApply": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.1,
+            "meanMs": 0.119,
+            "p95Ms": 0.2,
+            "maxMs": 0.4,
+            "stdevMs": 0.063
+          },
+          "physicsStep": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.2,
+            "meanMs": 0.189,
+            "p95Ms": 0.3,
+            "maxMs": 0.8,
+            "stdevMs": 0.097
+          },
+          "draw": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.1,
+            "meanMs": 0.074,
+            "p95Ms": 0.2,
+            "maxMs": 0.3,
+            "stdevMs": 0.058
+          },
+          "frameWork": {
+            "count": 600,
+            "minMs": 0.4,
+            "medianMs": 0.7,
+            "meanMs": 0.752,
+            "p95Ms": 1,
+            "maxMs": 2.9,
+            "stdevMs": 0.195
+          },
+          "frameInterval": {
+            "count": 600,
+            "minMs": 16.5,
+            "medianMs": 16.7,
+            "meanMs": 16.666,
+            "p95Ms": 16.7,
+            "maxMs": 16.8,
+            "stdevMs": 0.057
+          }
+        }
+      },
+      "worker-50": {
+        "url": "http://127.0.0.1:9300/?bench=1&colliders=50&mode=worker",
+        "wallMs": 11218,
+        "consoleErrors": [],
+        "done": true,
+        "requestedColliders": 50,
+        "mode": "worker",
+        "fixtureBlocks": 50,
+        "collectedColliders": 50,
+        "simulatedColliders": 50,
+        "spawn": {
+          "x": 271,
+          "y": 116
+        },
+        "warmupFrames": 60,
+        "measuredFrames": 600,
+        "phases": {
+          "collectRects": {
+            "count": 600,
+            "minMs": 0.1,
+            "medianMs": 0.3,
+            "meanMs": 0.339,
+            "p95Ms": 0.5,
+            "maxMs": 2.8,
+            "stdevMs": 0.172
+          },
+          "diffAndPost": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.045,
+            "p95Ms": 0.1,
+            "maxMs": 0.2,
+            "stdevMs": 0.053
+          },
+          "postCall": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.042,
+            "p95Ms": 0.1,
+            "maxMs": 0.2,
+            "stdevMs": 0.052
+          },
+          "receiveState": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.022,
+            "p95Ms": 0.1,
+            "maxMs": 0.2,
+            "stdevMs": 0.042
+          },
+          "mainWork": {
+            "count": 600,
+            "minMs": 0.2,
+            "medianMs": 0.4,
+            "meanMs": 0.406,
+            "p95Ms": 0.6,
+            "maxMs": 2.9,
+            "stdevMs": 0.179
+          },
+          "roundTrip": {
+            "count": 600,
+            "minMs": 0.4,
+            "medianMs": 0.6,
+            "meanMs": 0.697,
+            "p95Ms": 1,
+            "maxMs": 3.7,
+            "stdevMs": 0.279
+          },
+          "workerTerrain": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.1,
+            "meanMs": 0.133,
+            "p95Ms": 0.2,
+            "maxMs": 1,
+            "stdevMs": 0.074
+          },
+          "workerPhysics": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.2,
+            "meanMs": 0.2,
+            "p95Ms": 0.3,
+            "maxMs": 1.1,
+            "stdevMs": 0.103
+          },
+          "workerDraw": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.1,
+            "meanMs": 0.055,
+            "p95Ms": 0.1,
+            "maxMs": 0.2,
+            "stdevMs": 0.055
+          },
+          "workerTotal": {
+            "count": 600,
+            "minMs": 0.2,
+            "medianMs": 0.4,
+            "meanMs": 0.388,
+            "p95Ms": 0.6,
+            "maxMs": 1.3,
+            "stdevMs": 0.122
+          },
+          "transport": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.3,
+            "meanMs": 0.309,
+            "p95Ms": 0.5,
+            "maxMs": 3.3,
+            "stdevMs": 0.257
+          },
+          "frameInterval": {
+            "count": 600,
+            "minMs": 16.5,
+            "medianMs": 16.7,
+            "meanMs": 16.666,
+            "p95Ms": 16.7,
+            "maxMs": 16.8,
+            "stdevMs": 0.057
+          }
+        }
+      },
+      "current-300": {
+        "url": "http://127.0.0.1:9300/?bench=1&colliders=300&mode=current",
+        "wallMs": 11265,
+        "consoleErrors": [],
+        "done": true,
+        "requestedColliders": 300,
+        "mode": "current",
+        "fixtureBlocks": 300,
+        "collectedColliders": 300,
+        "simulatedColliders": 300,
+        "spawn": {
+          "x": 505,
+          "y": 116
+        },
+        "warmupFrames": 60,
+        "measuredFrames": 600,
+        "phases": {
+          "terrainSync": {
+            "count": 600,
+            "minMs": 1.3,
+            "medianMs": 1.8,
+            "meanMs": 1.927,
+            "p95Ms": 2.6,
+            "maxMs": 6.8,
+            "stdevMs": 0.521
+          },
+          "terrainCollect": {
+            "count": 600,
+            "minMs": 0.9,
+            "medianMs": 1.3,
+            "meanMs": 1.463,
+            "p95Ms": 2.1,
+            "maxMs": 6.2,
+            "stdevMs": 0.475
+          },
+          "terrainApply": {
+            "count": 600,
+            "minMs": 0.3,
+            "medianMs": 0.4,
+            "meanMs": 0.464,
+            "p95Ms": 0.7,
+            "maxMs": 1.3,
+            "stdevMs": 0.116
+          },
+          "physicsStep": {
+            "count": 600,
+            "minMs": 0.1,
+            "medianMs": 0.4,
+            "meanMs": 0.371,
+            "p95Ms": 0.6,
+            "maxMs": 3,
+            "stdevMs": 0.157
+          },
+          "draw": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.2,
+            "meanMs": 0.172,
+            "p95Ms": 0.3,
+            "maxMs": 0.8,
+            "stdevMs": 0.073
+          },
+          "frameWork": {
+            "count": 600,
+            "minMs": 1.7,
+            "medianMs": 2.3,
+            "meanMs": 2.47,
+            "p95Ms": 3.3,
+            "maxMs": 7.3,
+            "stdevMs": 0.585
+          },
+          "frameInterval": {
+            "count": 600,
+            "minMs": 16.5,
+            "medianMs": 16.7,
+            "meanMs": 16.666,
+            "p95Ms": 16.7,
+            "maxMs": 16.8,
+            "stdevMs": 0.055
+          }
+        }
+      },
+      "worker-300": {
+        "url": "http://127.0.0.1:9300/?bench=1&colliders=300&mode=worker",
+        "wallMs": 11207,
+        "consoleErrors": [],
+        "done": true,
+        "requestedColliders": 300,
+        "mode": "worker",
+        "fixtureBlocks": 300,
+        "collectedColliders": 300,
+        "simulatedColliders": 300,
+        "spawn": {
+          "x": 505,
+          "y": 116
+        },
+        "warmupFrames": 60,
+        "measuredFrames": 600,
+        "phases": {
+          "collectRects": {
+            "count": 600,
+            "minMs": 1,
+            "medianMs": 1.3,
+            "meanMs": 1.434,
+            "p95Ms": 2,
+            "maxMs": 5.4,
+            "stdevMs": 0.419
+          },
+          "diffAndPost": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.051,
+            "p95Ms": 0.1,
+            "maxMs": 1.4,
+            "stdevMs": 0.077
+          },
+          "postCall": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.045,
+            "p95Ms": 0.1,
+            "maxMs": 1.4,
+            "stdevMs": 0.075
+          },
+          "receiveState": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.041,
+            "p95Ms": 0.1,
+            "maxMs": 0.2,
+            "stdevMs": 0.051
+          },
+          "mainWork": {
+            "count": 600,
+            "minMs": 1,
+            "medianMs": 1.4,
+            "meanMs": 1.526,
+            "p95Ms": 2.1,
+            "maxMs": 5.6,
+            "stdevMs": 0.433
+          },
+          "roundTrip": {
+            "count": 600,
+            "minMs": 0.9,
+            "medianMs": 1.2,
+            "meanMs": 1.311,
+            "p95Ms": 1.8,
+            "maxMs": 4.1,
+            "stdevMs": 0.465
+          },
+          "workerTerrain": {
+            "count": 600,
+            "minMs": 0.3,
+            "medianMs": 0.4,
+            "meanMs": 0.464,
+            "p95Ms": 0.6,
+            "maxMs": 0.9,
+            "stdevMs": 0.102
+          },
+          "workerPhysics": {
+            "count": 600,
+            "minMs": 0.2,
+            "medianMs": 0.4,
+            "meanMs": 0.373,
+            "p95Ms": 0.6,
+            "maxMs": 1.6,
+            "stdevMs": 0.125
+          },
+          "workerDraw": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.1,
+            "meanMs": 0.131,
+            "p95Ms": 0.2,
+            "maxMs": 0.3,
+            "stdevMs": 0.065
+          },
+          "workerTotal": {
+            "count": 600,
+            "minMs": 0.6,
+            "medianMs": 0.9,
+            "meanMs": 0.968,
+            "p95Ms": 1.3,
+            "maxMs": 2.5,
+            "stdevMs": 0.191
+          },
+          "transport": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.3,
+            "meanMs": 0.342,
+            "p95Ms": 0.5,
+            "maxMs": 3.2,
+            "stdevMs": 0.422
+          },
+          "frameInterval": {
+            "count": 600,
+            "minMs": 16.5,
+            "medianMs": 16.7,
+            "meanMs": 16.666,
+            "p95Ms": 16.8,
+            "maxMs": 16.8,
+            "stdevMs": 0.059
+          }
+        }
+      },
+      "current-1000": {
+        "url": "http://127.0.0.1:9300/?bench=1&colliders=1000&mode=current",
+        "wallMs": 11280,
+        "consoleErrors": [],
+        "done": true,
+        "requestedColliders": 1000,
+        "mode": "current",
+        "fixtureBlocks": 1000,
+        "collectedColliders": 300,
+        "simulatedColliders": 1000,
+        "spawn": {
+          "x": 505,
+          "y": 116
+        },
+        "warmupFrames": 60,
+        "measuredFrames": 600,
+        "phases": {
+          "terrainSync": {
+            "count": 600,
+            "minMs": 4.2,
+            "medianMs": 5.3,
+            "meanMs": 5.618,
+            "p95Ms": 7.7,
+            "maxMs": 11.1,
+            "stdevMs": 1.061
+          },
+          "terrainCollect": {
+            "count": 600,
+            "minMs": 3.1,
+            "medianMs": 3.9,
+            "meanMs": 4.233,
+            "p95Ms": 5.9,
+            "maxMs": 8.8,
+            "stdevMs": 0.881
+          },
+          "terrainApply": {
+            "count": 600,
+            "minMs": 1,
+            "medianMs": 1.3,
+            "meanMs": 1.385,
+            "p95Ms": 1.9,
+            "maxMs": 3.2,
+            "stdevMs": 0.279
+          },
+          "physicsStep": {
+            "count": 600,
+            "minMs": 0.6,
+            "medianMs": 0.8,
+            "meanMs": 0.87,
+            "p95Ms": 1.2,
+            "maxMs": 4.5,
+            "stdevMs": 0.235
+          },
+          "draw": {
+            "count": 600,
+            "minMs": 0.2,
+            "medianMs": 0.4,
+            "meanMs": 0.396,
+            "p95Ms": 0.6,
+            "maxMs": 1,
+            "stdevMs": 0.098
+          },
+          "frameWork": {
+            "count": 600,
+            "minMs": 5.4,
+            "medianMs": 6.5,
+            "meanMs": 6.885,
+            "p95Ms": 9.4,
+            "maxMs": 13.1,
+            "stdevMs": 1.248
+          },
+          "frameInterval": {
+            "count": 600,
+            "minMs": 16.5,
+            "medianMs": 16.7,
+            "meanMs": 16.666,
+            "p95Ms": 16.8,
+            "maxMs": 16.8,
+            "stdevMs": 0.059
+          }
+        }
+      },
+      "worker-1000": {
+        "url": "http://127.0.0.1:9300/?bench=1&colliders=1000&mode=worker",
+        "wallMs": 11349,
+        "consoleErrors": [],
+        "done": true,
+        "requestedColliders": 1000,
+        "mode": "worker",
+        "fixtureBlocks": 1000,
+        "collectedColliders": 300,
+        "simulatedColliders": 1000,
+        "spawn": {
+          "x": 505,
+          "y": 116
+        },
+        "warmupFrames": 60,
+        "measuredFrames": 600,
+        "phases": {
+          "collectRects": {
+            "count": 600,
+            "minMs": 3.1,
+            "medianMs": 3.9,
+            "meanMs": 4.33,
+            "p95Ms": 6.2,
+            "maxMs": 10.2,
+            "stdevMs": 1.014
+          },
+          "diffAndPost": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.05,
+            "meanMs": 0.058,
+            "p95Ms": 0.1,
+            "maxMs": 1.9,
+            "stdevMs": 0.097
+          },
+          "postCall": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0,
+            "meanMs": 0.049,
+            "p95Ms": 0.1,
+            "maxMs": 1.9,
+            "stdevMs": 0.096
+          },
+          "receiveState": {
+            "count": 600,
+            "minMs": 0,
+            "medianMs": 0.1,
+            "meanMs": 0.1,
+            "p95Ms": 0.2,
+            "maxMs": 0.3,
+            "stdevMs": 0.06
+          },
+          "mainWork": {
+            "count": 600,
+            "minMs": 3.3,
+            "medianMs": 4.1,
+            "meanMs": 4.487,
+            "p95Ms": 6.4,
+            "maxMs": 10.4,
+            "stdevMs": 1.022
+          },
+          "roundTrip": {
+            "count": 600,
+            "minMs": 2.3,
+            "medianMs": 3.3,
+            "meanMs": 3.264,
+            "p95Ms": 4.4,
+            "maxMs": 6.5,
+            "stdevMs": 0.639
+          },
+          "workerTerrain": {
+            "count": 600,
+            "minMs": 1,
+            "medianMs": 1.6,
+            "meanMs": 1.57,
+            "p95Ms": 2.1,
+            "maxMs": 4,
+            "stdevMs": 0.361
+          },
+          "workerPhysics": {
+            "count": 600,
+            "minMs": 0.6,
+            "medianMs": 0.9,
+            "meanMs": 0.953,
+            "p95Ms": 1.3,
+            "maxMs": 3.1,
+            "stdevMs": 0.201
+          },
+          "workerDraw": {
+            "count": 600,
+            "minMs": 0.2,
+            "medianMs": 0.3,
+            "meanMs": 0.339,
+            "p95Ms": 0.5,
+            "maxMs": 0.6,
+            "stdevMs": 0.084
+          },
+          "workerTotal": {
+            "count": 600,
+            "minMs": 2,
+            "medianMs": 2.9,
+            "meanMs": 2.862,
+            "p95Ms": 3.7,
+            "maxMs": 5.5,
+            "stdevMs": 0.525
+          },
+          "transport": {
+            "count": 600,
+            "minMs": 0.1,
+            "medianMs": 0.3,
+            "meanMs": 0.403,
+            "p95Ms": 1.1,
+            "maxMs": 3.4,
+            "stdevMs": 0.372
+          },
+          "frameInterval": {
+            "count": 600,
+            "minMs": 16.5,
+            "medianMs": 16.7,
+            "meanMs": 16.666,
+            "p95Ms": 16.7,
+            "maxMs": 16.8,
+            "stdevMs": 0.057
+          }
+        }
+      }
+    }
+  }
+}
