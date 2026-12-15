@@ -24,6 +24,9 @@ type DompogoState = {
   colliders: number;
   scrollY: number;
   topLayer: boolean;
+  placement: boolean;
+  spawn: { x: number; y: number };
+  spawnKind: "auto" | "placed";
 };
 
 type StateSample = DompogoState & { t: number };
@@ -140,6 +143,56 @@ const SCROLL_HTML = `<!doctype html>
 </html>
 `;
 
+const PLACE_HTML = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>dompogo place fixture</title>
+    <style>
+      body { margin: 0; padding: 0; height: 2000px; }
+      .platform { position: absolute; background: #334155; }
+      #auto-platform { left: 312px; top: 360px; width: 400px; height: 48px; }
+      #target-platform { left: 60px; top: 540px; width: 320px; height: 48px; }
+      #target-link {
+        position: absolute;
+        left: 700px;
+        top: 240px;
+        display: block;
+        width: 180px;
+        height: 44px;
+        background: #1d4ed8;
+        color: #ffffff;
+        line-height: 44px;
+        text-align: center;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="auto-platform" class="platform"></div>
+    <div id="target-platform" class="platform"></div>
+    <a id="target-link" href="/clicked">Go</a>
+    <script>
+      window.__docClicks = 0;
+      window.__linkClicks = 0;
+      document.addEventListener("click", () => {
+        window.__docClicks += 1;
+      });
+      document.getElementById("target-link").addEventListener("click", () => {
+        window.__linkClicks += 1;
+      });
+    </script>
+  </body>
+</html>
+`;
+
+const CLICKED_HTML = `<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>clicked</title></head>
+  <body>clicked</body>
+</html>
+`;
+
 async function startFixtureServer(): Promise<{
   server: http.Server;
   url: string;
@@ -165,6 +218,14 @@ async function startFixtureServer(): Promise<{
       }
       if (pathname === "/scroll") {
         res.end(SCROLL_HTML);
+        return;
+      }
+      if (pathname === "/place") {
+        res.end(PLACE_HTML);
+        return;
+      }
+      if (pathname === "/clicked") {
+        res.end(CLICKED_HTML);
         return;
       }
       if (pathname === "/red") {
@@ -703,4 +764,215 @@ test("terrain colliders and player follow infinite scroll appends", async () => 
     const docY = sample.playerY + sample.scrollY;
     expect(Math.abs(docY - initialDocY)).toBeLessThan(180);
   }
+});
+
+async function waitForDompogoState<TArg = undefined>(
+  page: Awaited<ReturnType<BrowserContext["newPage"]>>,
+  predicate: (state: DompogoState, arg: TArg) => boolean,
+  arg?: TArg,
+  timeout = 5000,
+): Promise<DompogoState> {
+  const handle = await page.waitForFunction(
+    ({ source, arg: fnArg }) => {
+      const raw = document
+        .getElementById("dompogo-overlay")
+        ?.getAttribute("data-dompogo-state");
+      if (!raw) {
+        return null;
+      }
+      const parsed = JSON.parse(raw) as DompogoState;
+      const fn = new Function("return " + source)() as (
+        s: DompogoState,
+        a: unknown,
+      ) => boolean;
+      return fn(parsed, fnArg) ? parsed : null;
+    },
+    { arg, source: predicate.toString() },
+    { polling: "raf", timeout },
+  );
+  return (await handle.jsonValue()) as DompogoState;
+}
+
+test("click-to-place lands player on clicked element", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${baseUrl}/place?dompogo=1`);
+
+  const autoRect = await elementRect(page, "#auto-platform");
+  const targetRect = await elementRect(page, "#target-platform");
+
+  const initialState = await waitForDompogoState(
+    page,
+    (s) => s.wasm === "ready" && s.grounded === true,
+  );
+  expect(initialState.spawnKind).toBe("auto");
+  expectGroundedOnPlatform(initialState, {
+    left: autoRect.left,
+    right: autoRect.left + autoRect.width,
+    top: autoRect.top,
+  });
+
+  await page.keyboard.press("KeyP");
+  await waitForDompogoState(page, (s) => s.placement === true);
+
+  const clickX = targetRect.left + 80;
+  const clickY = targetRect.top + targetRect.height / 2;
+  await page.mouse.click(clickX, clickY);
+
+  const placedState = await waitForDompogoState(
+    page,
+    (s, rect) =>
+      s.placement === false &&
+      s.spawnKind === "placed" &&
+      s.grounded === true &&
+      s.playerX >= rect.left &&
+      s.playerX <= rect.left + rect.width &&
+      s.playerY > rect.top - 80,
+    targetRect,
+  );
+  expectGroundedOnPlatform(placedState, {
+    left: targetRect.left,
+    right: targetRect.left + targetRect.width,
+    top: targetRect.top,
+  });
+  expect(Math.abs(placedState.playerX - clickX)).toBeLessThan(20);
+  expect(Math.abs(placedState.spawn.y - (targetRect.top - 24))).toBeLessThan(
+    0.5,
+  );
+});
+
+test("placement click does not reach page and Esc cancels placement", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${baseUrl}/place?dompogo=1`);
+  await waitForDompogoState(
+    page,
+    (s) => s.wasm === "ready" && s.grounded === true,
+  );
+
+  const linkRect = await elementRect(page, "#target-link");
+  const platformRect = await elementRect(page, "#target-platform");
+  const linkClickX = linkRect.left + linkRect.width / 2;
+  const linkClickY = linkRect.top + linkRect.height / 2;
+
+  await page.keyboard.press("KeyP");
+  await waitForDompogoState(page, (s) => s.placement === true);
+
+  await page.mouse.click(linkClickX, linkClickY);
+  const afterPlace = await waitForDompogoState(
+    page,
+    (s) => s.placement === false && s.spawnKind === "placed",
+  );
+  expect(new URL(page.url()).pathname).toBe("/place");
+  expect(
+    await page.evaluate(() => {
+      const w = window as unknown as {
+        __docClicks: number;
+        __linkClicks: number;
+      };
+      return { doc: w.__docClicks, link: w.__linkClicks };
+    }),
+  ).toEqual({ doc: 0, link: 0 });
+
+  await page.mouse.click(
+    platformRect.left + 40,
+    platformRect.top + platformRect.height / 2,
+  );
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __docClicks: number }).__docClicks,
+    ),
+  ).toBe(1);
+
+  await page.keyboard.press("KeyP");
+  await waitForDompogoState(page, (s) => s.placement === true);
+  await page.keyboard.press("Escape");
+  const afterEsc = await waitForDompogoState(
+    page,
+    (s) => s.placement === false,
+  );
+  expect(afterEsc.spawn).toEqual(afterPlace.spawn);
+
+  await Promise.all([
+    page.waitForURL("**/clicked"),
+    page.mouse.click(linkClickX, linkClickY),
+  ]);
+  expect(new URL(page.url()).pathname).toBe("/clicked");
+});
+
+test("respawn returns to clicked spawn and scroll keeps spawn anchored", async () => {
+  const page = await context!.newPage();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${baseUrl}/place?dompogo=1`);
+  await waitForDompogoState(
+    page,
+    (s) => s.wasm === "ready" && s.grounded === true,
+  );
+
+  const targetRect = await elementRect(page, "#target-platform");
+  const clickX = targetRect.left + 90;
+  const clickY = targetRect.top + targetRect.height / 2;
+
+  await page.keyboard.press("KeyP");
+  await waitForDompogoState(page, (s) => s.placement === true);
+  await page.mouse.click(clickX, clickY);
+
+  const placedState = await waitForDompogoState(
+    page,
+    (s, rect) =>
+      s.placement === false &&
+      s.spawnKind === "placed" &&
+      s.grounded === true &&
+      s.playerX >= rect.left &&
+      s.playerX <= rect.left + rect.width &&
+      s.playerY > rect.top - 80,
+    targetRect,
+  );
+
+  await page.keyboard.down("Space");
+  await page.keyboard.down("KeyD");
+  await page.waitForTimeout(450);
+  await page.keyboard.up("Space");
+  await page.keyboard.up("KeyD");
+
+  const movedState = await readDompogoState(page);
+  expect(
+    Math.hypot(
+      movedState.playerX - placedState.spawn.x,
+      movedState.playerY - placedState.playerY,
+    ),
+  ).toBeGreaterThan(20);
+
+  await page.keyboard.press("KeyR");
+  const respawnedState = await waitForDompogoState(
+    page,
+    (s, spawnX) => s.grounded === true && Math.abs(s.playerX - spawnX) < 15,
+    placedState.spawn.x,
+  );
+  expect(Math.abs(respawnedState.playerX - placedState.spawn.x)).toBeLessThan(
+    15,
+  );
+  expectGroundedOnPlatform(respawnedState, {
+    left: targetRect.left,
+    right: targetRect.left + targetRect.width,
+    top: targetRect.top,
+  });
+
+  const scrollDelta = 160;
+  await page.evaluate((dy) => window.scrollTo(0, dy), scrollDelta);
+  const scrolledState = await waitForDompogoState(
+    page,
+    (s, expected) =>
+      s.scrollY === expected.scrollDelta &&
+      Math.abs(s.spawn.y - expected.spawnY) < 2,
+    { scrollDelta, spawnY: placedState.spawn.y - scrollDelta },
+  );
+  const scrolledRect = await elementRect(page, "#target-platform");
+  expect(scrolledState.spawnKind).toBe("placed");
+  expect(
+    Math.abs(scrolledState.spawn.y - (placedState.spawn.y - scrollDelta)),
+  ).toBeLessThan(1);
+  expect(
+    Math.abs(scrolledState.spawn.y - (scrolledRect.top - 24)),
+  ).toBeLessThan(1);
 });
