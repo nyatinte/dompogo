@@ -4,4 +4,14 @@ Chrome MV3 extension prototype: Pogostuck-style pogo hopping (Rapier 2D wasm) on
 
 Feasibility study for a year-end LT. Physics parameters come from nyatinte/nyatinte.com PR #202 (`/pogo`).
 
+## Controls
+
+- Extension action icon: start session (if inactive) and enter click-to-place spawn mode, or toggle placement mode while active
+- `Alt+Shift+P`: toggle session on/off
+- `P`: toggle click-to-place spawn mode while active
+- Click (in placement mode): place spawn on the clicked element (or coordinate) and respawn there
+- `Esc`: cancel placement mode without changing spawn
+- `A` / `D` / `Space`: lean left, lean right, charge/jump
+- `R`: respawn at current spawn
+
 Not published to the Chrome Web Store.
