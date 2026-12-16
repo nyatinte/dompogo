@@ -7,22 +7,22 @@ This extension follows the original Pogostuck report (`/workspace/pogostuck-rese
 | Section | Report subject | Implementation |
 | --- | --- | --- |
 | R1 射出角 | Launch angle = body axis 81.25% + surface normal 18.75% | `launch.ts` `computeLaunchDirection` blends stick axis and contact normal with `LAUNCH_STICK_WEIGHT : LAUNCH_NORMAL_WEIGHT` |
-| R2 ブースト発動角 | Effective boost threshold 285° (645° in 720° mode) | `boost.ts` accumulates airborne rotation and arms at 285°; `contact.ts` cancels on release/body hit and `cycle.ts` consumes on launch |
+| R2 ブースト発動角 | Effective boost threshold 285° (645° in 720° mode) | `boost.ts` accumulates contact and airborne rotation and arms at 285°; `contact.ts` cancels on release/body hit and resets accumulation on tip landing while keeping armed state; `cycle.ts` consumes only the armed state on launch |
 | R3 非線形ブースト数式 | `BP = pow(vec_length(speed), 0.925) × 1.65`, 300 BP cap and BP-to-apex table | `launch.ts` computes BP from 2D impact speed and interpolates `BP_APEX_TABLE_M` |
 | R4 4G重力 | Body height ~1.5 m, 57 m fall in ~1.7 s, gravity ~39.45 m/s² | `REPORT_GRAVITY_M_PER_SEC2 = 2 × 57 / 1.7²`; 44 px body height maps to 1.5 m via `REPORT_PX_PER_M` |
 | R5 接地圧縮フェーズ | Non-instant spring compression, A/D adjustment during contact, Space hold extends contact | `contact.ts` / `charge.ts` implement 300 ms base contact, +180 ms hold extension, fall-speed scaling, 600 ms cap, charge, compression and pivot |
-| R6 回転慣性 | Rotation accelerates over ~0.18 s and coasts after release | `rotation.ts` implements ramp to 244°/s and 0.12 s release coast; `cycle.ts` applies the model |
-| R7 ボンク | Tip vs body hit zones, shallow-angle bonk, zero momentum + weak recoil, steep-slope penalty, stick lock | `landing.ts` / `rotation.ts` implement tip 50° limit, 40° charged steep-slope limit, zero linear keep + recoil, tumble, and wall stick lock |
+| R6 回転慣性 | Rotation accelerates over ~0.18 s and coasts after release | `rotation.ts` implements ramp to 328°/s and 0.12 s release coast; `cycle.ts` applies the model |
+| R7 ボンク | Tip vs body hit zones, shallow-angle bonk, zero momentum + weak recoil, steep-slope penalty, stick lock | `landing.ts` / `rotation.ts` implement tip 50° limit, 40° charged steep-slope limit, zero linear keep + recoil, tumble, and wall stick lock; `contact.ts` / `cycle.ts` allow standing up and re-hopping after a flat bonk |
 
 ## Adopted report model
 
 - R1: Launch direction is shared by floors, slopes, walls and ceilings: `v_out = normalize(0.8125 d + 0.1875 n)`. On a 45° slope a vertical body axis is pushed ~8.0° toward the normal.
-- R2: Net 285° airborne rotation arms boost. Holding jump through tip contact keeps it armed; releasing jump, touching with the body, or launching consumes/cancels it.
+- R2: Net 285° rotation arms boost, including pre-rotation during the contact/charging phase. Holding jump through tip contact keeps it armed; landing resets accumulated rotation to 0 while retaining the armed state, and launching consumes only the armed state so accumulation does not carry across hops. Releasing jump, touching with the body, or bonking cancels it.
 - R3: Boost power is derived from 2D impact speed `vec_length(speed)` with `BP = pow(vec_length(speed), 0.925) × 1.65`, capped at 300 BP. The table 90 BP / 5 m, 120 BP / 7 m, 135 BP / 10 m, 150 BP / 11 m, 235 BP / 35 m, 300 BP / 57 m (75 m fall) is linearly interpolated.
 - R4: Body height ~1.5 m and 57 m fall in ~1.7 s give `REPORT_GRAVITY_M_PER_SEC2 = 2 × 57 / 1.7² ≈ 39.446 m/s²`. `PLAYER_HEIGHT = 44 px` maps to 1.5 m with `REPORT_PX_PER_M = 44 / 1.5 ≈ 29.333`. Rapier world scale is 100 px/m, so `GRAVITY_M_PER_SEC2 ≈ 11.571` and `GRAVITY_PX_PER_SEC2 ≈ 1157.093`.
 - R5: Contact is a short compression phase, not an instant bounce. Base 300 ms, Space hold +180 ms, fall-speed extension 12 ms per 100 px/s, cap 600 ms. A/D rotation remains active during contact for launch-angle adjustment.
-- R6: Rotation ramps to near max in ~0.18 s and coasts slightly after input release. Max angular speed is 244°/s (derivation below).
-- R7: Hit detection separates the tip (valid) from head/body (failed). Body hit and too-shallow tip angle cause a bonk: retained velocity, fall rebound and boost are zeroed, leaving only weak recoil along the contact normal. Charged landings on steep slopes tighten the tip angle limit, and stick lock stops rotation into an adjacent wall. Cosmetics never change hitboxes.
+- R6: Rotation ramps to near max in ~0.18 s and coasts slightly after input release. Max angular speed is 328°/s (derivation below).
+- R7: Hit detection separates the tip (valid) from head/body (failed). Body hit and too-shallow tip angle cause a bonk: retained velocity, fall rebound and boost are zeroed, leaving only weak recoil along the contact normal. Charged landings on steep slopes tighten the tip angle limit, and stick lock stops rotation into an adjacent wall using `Math.abs(normal.x) > Math.abs(normal.y)` so wall detection does not depend on normal sign. After a torso-floor contact, a clean tip landing clears the carried angular velocity so the character can rise and re-hop on flat ground instead of bonking again. Cosmetics never change hitboxes.
 
 ## Discrepancy log
 
@@ -33,13 +33,14 @@ This extension follows the original Pogostuck report (`/workspace/pogostuck-rese
 | Consecutive boost BP | Apex table/graph says 135 BP (10 m); prose says normal consecutive boost 7 hits ~130 BP | Use table 135 BP (10 m); `CONSECUTIVE_BOOST_BP_BONUS = 135 − 90 = 45` | Table and graph win over prose |
 | Rotation ramp | Prose says ~0.18 s from rest to near max; the pack's single community measurement cites 60 fps 2–3°/frame (~120–180°/s) and 36+ frames (low confidence) | Use report's `ROTATION_RAMP_SEC = 0.18`; keep the pack measurement only as low-confidence provenance | Original report wins over low-confidence pack measurement |
 
-## Derivation of 244°/s max rotation
+## Derivation of 328°/s max rotation
 
 1. R6 gives `ROTATION_RAMP_SEC = 0.18 s`.
-2. R5's flat held hop contact is matched to the pack's single 29-frame measurement at 60 fps (~483 ms, low confidence) as base 300 ms + hold 180 ms = 480 ms, plus 12 ms per 100 px/s impact scaling. At 120 Hz fixed step, one flat held-hop cycle is contact 558.33 ms (480 ms hold + ~78 ms from a 5 m-fall impact) + airborne 1008.33 ms = 1566.67 ms.
-3. The PoC requirement is to complete 285° rotation with at least 15% cycle time margin. Allowed time is `0.85 × 1566.67 ms = 1331.67 ms`.
-4. Scanning integer angular speeds at 120 Hz: 243°/s reaches 285° in 1333.33 ms (14.89% margin, fails); 244°/s reaches it in 1325.00 ms (15.43% margin, passes). The limiter is 120 Hz quantization plus the 558.33 ms contact / 1008.33 ms airborne cycle, not noise; the simulation is deterministic with fixed input and no random seed.
-5. Therefore `ROTATION_MAX_DEG_PER_SEC = 244` and `ROTATION_ACCEL_DEG_PER_SEC2 = 244 / 0.18 ≈ 1355.56°/s²`. The post-release coast is an implementation choice `ROTATION_RELEASE_COAST_SEC = 0.12`, giving `ROTATION_RELEASE_DECEL_DEG_PER_SEC2 = 244 / 0.12 ≈ 2033.33°/s²`.
+2. The old 244°/s derivation assumed rotation accumulation only in the air while computing the budget from the flat held-hop cycle. Because contact-phase rotation must be held to adjust the launch angle, holding the rotation key through contact exceeded the 50° tip limit and bonked, and the report's pre-rotation technique (start rotating just before takeoff so 285° is reached on a low hop) could not work. That derivation is replaced.
+3. R2/R6 pre-rotation counts rotation during the charging/contact phase toward the boost accumulator. Accumulation is preserved across launch, reset at landing while keeping the armed state, and cancelled by releasing jump, non-tip contact, or a bonk.
+4. The 120 Hz deterministic simulation is scanned on flat ground with jump always held, pressing a rotation key `T` ms before takeoff and holding it after takeoff until before landing. `T` must not bonk during contact, landing must be a clean tip landing within the 50° limit, and holding jump after landing must produce a boosted launch of at least 120 BP. The rotation budget is the time from pressing the rotation key to clean landing; reaching 285° (`boostReady`) must take at most 85% of that budget (≥15% margin). The smallest max angular speed from 120–360°/s in 4°/s steps is selected.
+5. Measured with `T = 200 ms`: takeoff 2058.33 ms, rotation start 1858.33 ms, landing 3008.33 ms (both directions within ±30.8°), and `boostReady` at 2816.67 ms. That is 958.33 ms of a 1150 ms budget (16.67% margin). The boosted launch occurs at 3575.00 ms and its apex exceeds the normal 90 BP ceiling (151.39 px vs 146.67 px). 324°/s has no input sequence satisfying the conditions; 328°/s is the smallest 4°/s increment that does (verified for both directions by the R2 keyboard boost test). The limiter is 120 Hz quantization plus the fixed 200 ms lead and landing angle, not noise: the simulation is deterministic with fixed input and no random seed.
+6. Therefore `ROTATION_MAX_DEG_PER_SEC = 328` and `ROTATION_ACCEL_DEG_PER_SEC2 = 328 / 0.18 ≈ 1822.22°/s²`. The post-release coast is an implementation choice `ROTATION_RELEASE_COAST_SEC = 0.12`, giving `ROTATION_RELEASE_DECEL_DEG_PER_SEC2 = 328 / 0.12 ≈ 2733.33°/s²`.
 
 ## Constants
 
@@ -83,11 +84,11 @@ Provenance categories: `report formula` (calculated from an original report form
 | `GROUND_CONTACT_HOLD_EXTENSION_MS` | `180` | R5 接地圧縮フェーズ | pack measurement (low confidence) | Base 300 + hold 180 = 480 ms; report R5 says Space hold extends contact slightly |
 | `GROUND_CONTACT_MAX_MS` | `600` | R5 接地圧縮フェーズ | implementation choice | Contact duration cap; report gives no exact ms |
 | `GROUND_CONTACT_FALL_MS_PER_100_PX_PER_SEC` | `12` | R5 接地圧縮フェーズ | implementation choice | Quantifies report's deeper fall → longer contact relationship |
-| `ROTATION_MAX_DEG_PER_SEC` | `244` | R6 回転慣性 | implementation choice | From derivation above; report gives no numeric max angular speed |
+| `ROTATION_MAX_DEG_PER_SEC` | `328` | R6 回転慣性 | implementation choice | From the keyboard-sequence derivation above (replaces 244°/s); report gives no numeric max angular speed |
 | `ROTATION_RAMP_SEC` | `0.18` | R6 回転慣性 | report value | About 0.18 s from rest to near max speed |
 | `ROTATION_RELEASE_COAST_SEC` | `0.12` | R6 回転慣性 | implementation choice | Report says release has inertia but gives no deceleration time |
-| `ROTATION_ACCEL_DEG_PER_SEC2` | `244 / 0.18 ≈ 1355.556` | R6 回転慣性 | implementation choice | `ROTATION_MAX_DEG_PER_SEC / ROTATION_RAMP_SEC` |
-| `ROTATION_RELEASE_DECEL_DEG_PER_SEC2` | `244 / 0.12 ≈ 2033.333` | R6 回転慣性 | implementation choice | `ROTATION_MAX_DEG_PER_SEC / ROTATION_RELEASE_COAST_SEC` |
+| `ROTATION_ACCEL_DEG_PER_SEC2` | `328 / 0.18 ≈ 1822.222` | R6 回転慣性 | implementation choice | `ROTATION_MAX_DEG_PER_SEC / ROTATION_RAMP_SEC` |
+| `ROTATION_RELEASE_DECEL_DEG_PER_SEC2` | `328 / 0.12 ≈ 2733.333` | R6 回転慣性 | implementation choice | `ROTATION_MAX_DEG_PER_SEC / ROTATION_RELEASE_COAST_SEC` |
 | `TIP_ALIGN_MAX_ANGLE_DEG` | `50` | R7 ボンク | implementation choice | Tip clean-landing angle limit; report names shallow angle as bonk condition but withholds exact angle |
 | `CHARGED_STEEP_SLOPE_DEG` | `35` | R7 ボンク | implementation choice | Steep-slope threshold where charged angle tolerance tightens; report R7 describes behavior qualitatively |
 | `CHARGED_STEEP_ALIGN_PENALTY_DEG` | `10` | R7 ボンク | implementation choice | Lowers charged steep-slope tip limit from 50° to 40° |
