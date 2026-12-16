@@ -35,7 +35,7 @@ export function handleContactBoost(
   if (!options.isTipContact || !options.jumpHeld) {
     return cancelBoost();
   }
-  return state;
+  return { accumulatedDeg: 0, ready: state.ready };
 }
 
 export type LaunchBoostResult = {
@@ -49,6 +49,8 @@ export function consumeBoostOnLaunch(
 ): LaunchBoostResult {
   return {
     boosted: state.ready && jumpHeld,
-    nextState: createBoostState(),
+    nextState: jumpHeld
+      ? { accumulatedDeg: state.accumulatedDeg, ready: false }
+      : createBoostState(),
   };
 }

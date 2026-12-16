@@ -116,7 +116,7 @@ export function stepPogo(
   const stickVelocity = rig.stickBody.linvel();
   const wallNormals = rig
     .contactNormals()
-    .filter((normal) => Math.abs(normal.x) > normal.y);
+    .filter((normal) => Math.abs(normal.x) > Math.abs(normal.y));
   const locked = applyStickLock(
     state.appliedAngularDegPerSec,
     rotationInput(input),
@@ -137,6 +137,12 @@ export function stepPogo(
   );
   state.appliedAngularDegPerSec = nextDegPerSec;
   const accelDegPerSec2 = (nextDegPerSec - previousDegPerSec) / FIXED_STEP_SEC;
+  if (rotationInput(input) !== 0) {
+    state.boostState = accumulateAirborneRotation(
+      state.boostState,
+      nextDegPerSec * FIXED_STEP_SEC,
+    );
+  }
 
   let launched = false;
   if (state.phase === "charging") {
@@ -181,17 +187,6 @@ export function stepPogo(
     accelDegPerSec2,
     tune,
   );
-
-  if (
-    state.phase === "air" &&
-    rotationInput(input) !== 0 &&
-    !state.tipWasGrounded
-  ) {
-    state.boostState = accumulateAirborneRotation(
-      state.boostState,
-      nextDegPerSec * FIXED_STEP_SEC,
-    );
-  }
 
   if (state.ouchFlashRemainingMs > 0) {
     state.ouchFlashRemainingMs = Math.max(
