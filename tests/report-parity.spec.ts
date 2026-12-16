@@ -611,10 +611,10 @@ test.describe("R6 回転慣性", () => {
     expect(towardMax).toBeGreaterThan(ROTATION_MAX_DEG_PER_SEC);
   });
 
-  test("R6 回転慣性 立ち上がり0.18秒と慣性0.12秒と最大244度毎秒を持つ", () => {
+  test("R6 回転慣性 立ち上がり0.18秒と慣性0.12秒と最大328度毎秒を持つ", () => {
     expect(ROTATION_RAMP_SEC).toBe(0.18);
     expect(ROTATION_RELEASE_COAST_SEC).toBe(0.12);
-    expect(ROTATION_MAX_DEG_PER_SEC).toBe(244);
+    expect(ROTATION_MAX_DEG_PER_SEC).toBe(328);
     expect(ROTATION_ACCEL_DEG_PER_SEC2).toBeCloseTo(
       ROTATION_MAX_DEG_PER_SEC / 0.18,
       9,
