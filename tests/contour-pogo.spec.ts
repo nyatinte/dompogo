@@ -6,30 +6,19 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
-import type { World } from "@dimforge/rapier2d";
 import { build } from "esbuild";
 import type { Polyline } from "../src/contour/types";
 import type {
-  PogoConfig,
   PogoInput,
   PogoSim,
   PogoSimOptions,
   PogoSnapshot,
 } from "../src/contour-demo/pogo";
 import type { RapierApi } from "../src/contour-demo/rapier";
-import type { TerrainHandle, TerrainOptions } from "../src/contour-demo/terrain";
 
 type PogoModule = {
   loadRapier(wasmUrl: string): Promise<RapierApi>;
   createPogoSim(options: PogoSimOptions): PogoSim;
-  buildTerrain(
-    world: World,
-    rapier: RapierApi,
-    polylines: ReadonlyArray<Polyline>,
-    options: TerrainOptions,
-  ): TerrainHandle;
-  FIXED_DT: number;
-  degToRad(deg: number): number;
 };
 
 const NO_INPUT: PogoInput = { jump: false, left: false, right: false };
@@ -70,17 +59,16 @@ test.beforeAll(async () => {
     ],
     stdin: {
       contents:
-        'export { loadRapier } from "./src/contour-demo/rapier"; export { buildTerrain } from "./src/contour-demo/terrain"; export { createPogoSim, FIXED_DT, degToRad } from "./src/contour-demo/pogo";',
+        'export { loadRapier } from "./src/contour-demo/rapier"; export { createPogoSim } from "./src/contour-demo/pogo";',
       loader: "ts",
       resolveDir: process.cwd(),
     },
     target: "node26",
     write: false,
   });
-  const output = result.outputFiles[0];
   bundleDir = await mkdtemp(path.join(tmpdir(), "dompogo-contour-"));
   const bundlePath = path.join(bundleDir, "contour-pogo.mjs");
-  await writeFile(bundlePath, output.contents);
+  await writeFile(bundlePath, result.outputFiles[0].contents);
   pogoModule = (await import(pathToFileURL(bundlePath).href)) as PogoModule;
   rapier = await pogoModule.loadRapier(
     `data:application/wasm;base64,${wasmBase64}`,
@@ -105,231 +93,77 @@ function closedRect(x0: number, y0: number, x1: number, y1: number): Polyline {
   };
 }
 
-function stepFrames(
+function run(
   sim: PogoSim,
   seconds: number,
-  onSnapshot: (snapshot: PogoSnapshot, index: number) => boolean | void,
-  input: PogoInput = NO_INPUT,
+  input: PogoInput,
+  onSnapshot: (snapshot: PogoSnapshot) => void,
 ): void {
-  const frames = Math.round(seconds * 120);
-  for (let index = 0; index < frames; index += 1) {
-    const snapshot = sim.step(1 / 120, input);
-    if (onSnapshot(snapshot, index) === false) {
-      return;
-    }
+  for (let frame = 0; frame < Math.round(seconds * 60); frame += 1) {
+    onSnapshot(sim.step(1 / 60, input));
   }
 }
 
-test("(a) flat floor lands in GROUNDED_CHARGE and auto-bounces without falling through", () => {
-  const floor = closedRect(0, 600, 1280, 604);
+test("contour floor: /pogo physics lands, auto-hops, never falls through", () => {
   const sim = pogoModule.createPogoSim({
-    polylines: [floor],
+    guards: false,
+    polylines: [closedRect(0, 600, 1280, 640)],
     rapier,
-    spawn: { x: 300, y: 400 },
-    terrain: { guards: false, oriented: false },
+    spawn: { x: 300, y: 560 },
   });
   try {
-    let sawGrounded = false;
-    let sawBounce = false;
-    let maxBodyY = Number.NEGATIVE_INFINITY;
-    stepFrames(sim, 5, (snapshot) => {
-      if (snapshot.state === "GROUNDED_CHARGE") {
-        sawGrounded = true;
-      }
-      if (sawGrounded && snapshot.vel.y < -100) {
-        sawBounce = true;
-      }
-      maxBodyY = Math.max(maxBodyY, snapshot.pos.y);
+    let grounded = 0;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxTipY = Number.NEGATIVE_INFINITY;
+    run(sim, 5, NO_INPUT, (snapshot) => {
+      grounded += snapshot.grounded ? 1 : 0;
+      minY = Math.min(minY, snapshot.pos.y);
+      maxTipY = Math.max(maxTipY, snapshot.tip.y);
     });
-    expect(sawGrounded).toBe(true);
-    expect(sawBounce).toBe(true);
-    expect(maxBodyY).toBeLessThan(590);
+    expect(grounded).toBeGreaterThan(0);
+    expect(minY).toBeLessThan(500);
+    expect(maxTipY).toBeLessThan(606);
   } finally {
     sim.destroy();
   }
 });
 
-test("(b) oriented flat floor with contour-compatible winding still holds", () => {
-  const floor = closedRect(0, 600, 1280, 604);
+test("holding D tilts right and hops toward +x", () => {
   const sim = pogoModule.createPogoSim({
-    polylines: [floor],
+    guards: false,
+    polylines: [closedRect(0, 600, 1280, 640)],
     rapier,
-    spawn: { x: 300, y: 400 },
-    terrain: { guards: false, oriented: true },
+    spawn: { x: 300, y: 600 },
   });
   try {
-    let sawGrounded = false;
-    let sawBounce = false;
-    let maxBodyY = Number.NEGATIVE_INFINITY;
-    stepFrames(sim, 5, (snapshot) => {
-      if (snapshot.state === "GROUNDED_CHARGE") {
-        sawGrounded = true;
-      }
-      if (sawGrounded && snapshot.vel.y < -100) {
-        sawBounce = true;
-      }
-      maxBodyY = Math.max(maxBodyY, snapshot.pos.y);
+    run(sim, 0.6, NO_INPUT, () => {});
+    run(sim, 0.06, { jump: false, left: false, right: true }, () => {});
+    let last = sim.snapshot();
+    run(sim, 3, NO_INPUT, (snapshot) => {
+      last = snapshot;
     });
-    expect(sawGrounded).toBe(true);
-    expect(sawBounce).toBe(true);
-    expect(maxBodyY).toBeLessThan(590);
+    expect(last.pos.x).toBeGreaterThan(330);
   } finally {
     sim.destroy();
   }
 });
 
-test("(c) 70 degree slope slips instead of charging", () => {
-  const slopeAngle = pogoModule.degToRad(70);
-  const slope: Polyline = {
-    closed: false,
-    points: [
-      { x: 200, y: 300 },
-      { x: 400, y: 300 + 200 * Math.tan(slopeAngle) },
-    ],
-  };
+test("re-scan rebuilds terrain without leaking and respawns", () => {
   const sim = pogoModule.createPogoSim({
-    config: { toppleSpeed: 1e9 } satisfies Partial<PogoConfig>,
-    polylines: [slope],
+    guards: true,
+    polylines: [closedRect(0, 600, 1280, 640)],
     rapier,
-    spawn: { x: 280, y: 430 },
-    terrain: { guards: false, oriented: false },
+    spawn: { x: 300, y: 600 },
   });
   try {
-    let firstContactState: string | null = null;
-    let sawSlipping = false;
-    let sawGrounded = false;
-    stepFrames(sim, 1.5, (snapshot) => {
-      if (snapshot.state !== "AIRBORNE" && firstContactState === null) {
-        firstContactState = snapshot.state;
-      }
-      if (snapshot.state === "SLIPPING") {
-        sawSlipping = true;
-      }
-      if (snapshot.state === "GROUNDED_CHARGE") {
-        sawGrounded = true;
-      }
-    });
-    expect(firstContactState).toBe("SLIPPING");
-    expect(sawSlipping).toBe(true);
-    expect(sawGrounded).toBe(false);
-  } finally {
-    sim.destroy();
-  }
-});
-
-test("(d) tilted 25 degrees right launches toward +x", () => {
-  const floor = closedRect(0, 600, 1280, 604);
-  const sim = pogoModule.createPogoSim({
-    polylines: [floor],
-    rapier,
-    spawn: { angle: pogoModule.degToRad(25), x: 300, y: 400 },
-    terrain: { guards: false, oriented: false },
-  });
-  try {
-    let launchVelX: number | null = null;
-    let previousState = "";
-    stepFrames(sim, 2, (snapshot) => {
-      if (
-        snapshot.state === "LAUNCH_COOLDOWN" &&
-        previousState !== "LAUNCH_COOLDOWN"
-      ) {
-        launchVelX = snapshot.vel.x;
-      }
-      previousState = snapshot.state;
-      if (launchVelX !== null) {
-        return false;
-      }
-    });
-    expect(launchVelX).not.toBeNull();
-    expect(launchVelX ?? -1).toBeGreaterThan(0);
-  } finally {
-    sim.destroy();
-  }
-});
-
-test("(e) high speed drop onto a 2px thin polyline does not tunnel", () => {
-  const platform = closedRect(100, 500, 1200, 502);
-  const sim = pogoModule.createPogoSim({
-    polylines: [platform],
-    rapier,
-    spawn: { vx: 0, vy: 1300, x: 400, y: -100 },
-    terrain: { guards: false, oriented: true },
-  });
-  try {
-    let sawGrounded = false;
-    let maxBodyY = Number.NEGATIVE_INFINITY;
-    stepFrames(sim, 2, (snapshot) => {
-      if (snapshot.state === "GROUNDED_CHARGE") {
-        sawGrounded = true;
-      }
-      maxBodyY = Math.max(maxBodyY, snapshot.pos.y);
-    });
-    expect(sawGrounded).toBe(true);
-    expect(maxBodyY).toBeLessThan(500);
-  } finally {
-    sim.destroy();
-  }
-});
-
-test("(f) head-first landing topples then recovers to AIRBORNE within stunDuration + 1s", () => {
-  const floor = closedRect(0, 600, 1280, 604);
-  const sim = pogoModule.createPogoSim({
-    config: { freeRotation: true },
-    polylines: [floor],
-    rapier,
-    spawn: { angle: pogoModule.degToRad(150), x: 300, y: 400 },
-    terrain: { guards: false, oriented: false },
-  });
-  try {
-    let toppleIndex = -1;
-    let airborneIndex = -1;
-    let bouncedIndex = -1;
-    stepFrames(sim, 5, (snapshot, index) => {
-      if (snapshot.state === "TOPPLING" && toppleIndex < 0) {
-        toppleIndex = index;
-      } else if (toppleIndex >= 0 && airborneIndex < 0 && snapshot.state === "AIRBORNE") {
-        airborneIndex = index;
-      } else if (airborneIndex >= 0 && snapshot.state === "GROUNDED_CHARGE") {
-        bouncedIndex = index;
-        return false;
-      }
-    });
-    expect(toppleIndex).toBeGreaterThanOrEqual(0);
-    expect(airborneIndex).toBeGreaterThanOrEqual(0);
-    const toppleSeconds = (airborneIndex - toppleIndex) / 120;
-    expect(toppleSeconds).toBeLessThanOrEqual(0.45 + 1);
-    expect(bouncedIndex).toBeGreaterThanOrEqual(airborneIndex);
-    expect((bouncedIndex - airborneIndex) / 120).toBeLessThanOrEqual(1);
-  } finally {
-    sim.destroy();
-  }
-});
-
-test("(g) buildTerrain destroy/rebuild leaves body and collider counts unchanged", () => {
-  const floor = closedRect(0, 600, 1280, 604);
-  const world = new rapier.World({ x: 0, y: 1100 });
-  world.lengthUnit = 72;
-  world.timestep = pogoModule.FIXED_DT;
-  try {
-    let handle = pogoModule.buildTerrain(world, rapier, [floor], {
-      guards: true,
-      oriented: true,
-    });
-    const baseBodies = world.bodies.len();
-    const baseColliders = world.colliders.len();
-    for (let rebuild = 0; rebuild < 3; rebuild += 1) {
-      handle.destroy();
-      handle = pogoModule.buildTerrain(world, rapier, [floor], {
-        guards: true,
-        oriented: true,
-      });
-      expect(world.bodies.len()).toBe(baseBodies);
-      expect(world.colliders.len()).toBe(baseColliders);
+    for (let index = 0; index < 3; index += 1) {
+      sim.setTerrain([closedRect(0, 600, 1280, 640)], true);
+      expect(sim.world.bodies.len()).toBe(3);
     }
-    handle.destroy();
-    expect(world.bodies.len()).toBe(0);
+    run(sim, 2, NO_INPUT, () => {});
+    expect(sim.snapshot().tip.y).toBeLessThan(606);
   } finally {
-    world.free();
+    sim.destroy();
   }
 });
 

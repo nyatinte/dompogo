@@ -1,10 +1,9 @@
 import type { BinarizeMode, ContourParams } from "../contour/types";
-import type { PogoConfig } from "./pogo";
+import { POGO_TUNE_FIELDS, mergeTune, type PogoTuneOverrides } from "../site-pogo/tune";
 import type { LayerState } from "./render";
 import type { SourceKind } from "./stage-source";
 
 export type TerrainToggles = {
-  oriented: boolean;
   guards: boolean;
 };
 
@@ -23,7 +22,7 @@ export type PanelState = {
   source: SourceKind;
   params: ContourParams;
   terrain: TerrainToggles;
-  pogo: PogoConfig;
+  tune: PogoTuneOverrides;
   layers: LayerState;
 };
 
@@ -31,7 +30,7 @@ export type PanelHandlers = {
   onSource(kind: SourceKind): void;
   onParams(patch: Partial<ContourParams>): void;
   onTerrain(patch: Partial<TerrainToggles>): void;
-  onPogo(patch: Partial<PogoConfig>): void;
+  onTune(patch: PogoTuneOverrides): void;
   onLayers(patch: Partial<LayerState>): void;
   onRescan(): void;
 };
@@ -225,17 +224,8 @@ export function createPanel(
       String,
       (value) => handlers.onParams({ minPerimeter: value }),
     ),
-    checkbox("oriented polylines", state.terrain.oriented, (checked) =>
-      handlers.onTerrain({ oriented: checked }),
-    ),
     checkbox("guards", state.terrain.guards, (checked) =>
       handlers.onTerrain({ guards: checked }),
-    ),
-    checkbox("manualOnly (Space to charge)", state.pogo.manualOnly, (checked) =>
-      handlers.onPogo({ manualOnly: checked }),
-    ),
-    checkbox("freeRotation", state.pogo.freeRotation, (checked) =>
-      handlers.onPogo({ freeRotation: checked }),
     ),
   );
   const rescan = element("button", "panel-button", "re-scan");
@@ -244,36 +234,21 @@ export function createPanel(
   contourSection.append(rescan);
   body.append(contourSection);
 
-  const pogoSection = section("pogo");
-  pogoSection.append(
-    slider("gravity", 400, 2200, 50, state.pogo.gravity, String, (value) =>
-      handlers.onPogo({ gravity: value }),
-    ),
-    slider("minJump", 200, 700, 10, state.pogo.minJumpSpeed, String, (value) =>
-      handlers.onPogo({ minJumpSpeed: value }),
-    ),
-    slider("maxJump", 500, 1300, 10, state.pogo.maxJumpSpeed, String, (value) =>
-      handlers.onPogo({ maxJumpSpeed: value }),
-    ),
-    slider(
-      "maxGripAngle",
-      10,
-      85,
-      1,
-      Math.round((state.pogo.maxGripAngle * 180) / Math.PI),
-      (value) => `${value}deg`,
-      (value) => handlers.onPogo({ maxGripAngle: (value * Math.PI) / 180 }),
-    ),
-    slider(
-      "stickDirWeight",
-      0,
-      1,
-      0.05,
-      state.pogo.stickDirWeight,
-      (value) => value.toFixed(2),
-      (value) => handlers.onPogo({ stickDirWeight: value }),
-    ),
-  );
+  const pogoSection = section("pogo (/pogo physics)");
+  const tunables = mergeTune(state.tune);
+  for (const field of POGO_TUNE_FIELDS) {
+    pogoSection.append(
+      slider(
+        field.label,
+        field.min,
+        field.max,
+        field.step,
+        tunables[field.key],
+        (value) => `${value}${field.unit}`,
+        (value) => handlers.onTune({ [field.key]: value }),
+      ),
+    );
+  }
   body.append(pogoSection);
 
   const layerSection = section("layers");

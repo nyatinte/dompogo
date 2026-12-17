@@ -15,12 +15,13 @@ import {
   type TerrainToggles,
 } from "./panel";
 import {
-  createPogoSim,
-  defaultPogoConfig,
-  type PogoConfig,
-  type PogoSim,
-  type PogoSnapshot,
-} from "./pogo";
+  BODY_TO_TIP_PX,
+  PLAYER_HEIGHT,
+  PLAYER_WIDTH,
+  TIP_RADIUS,
+} from "../site-pogo/constants";
+import type { PogoTuneOverrides } from "../site-pogo/tune";
+import { createPogoSim, type PogoSim, type PogoSnapshot } from "./pogo";
 import { loadRapier, type RapierApi } from "./rapier";
 import {
   DEFAULT_LAYERS,
@@ -38,7 +39,7 @@ import {
   type SourceKind,
 } from "./stage-source";
 
-const SPAWN = { x: 70, y: 580 };
+const SPAWN = { x: 70, y: 640 };
 
 type WindowApi = {
   scanCount: number;
@@ -95,8 +96,8 @@ async function start(): Promise<void> {
   const fileInput = byId<HTMLInputElement>("file-input");
 
   let params: ContourParams = { ...DEFAULT_CONTOUR_PARAMS };
-  let pogoConfig: PogoConfig = defaultPogoConfig();
-  let terrainToggles: TerrainToggles = { guards: true, oriented: true };
+  let tune: PogoTuneOverrides = {};
+  let terrainToggles: TerrainToggles = { guards: true };
   let layers: LayerState = { ...DEFAULT_LAYERS };
   let debugVisible = true;
   let scanCount = 0;
@@ -135,11 +136,11 @@ async function start(): Promise<void> {
       ready && debugVisible && hasDebugLayers() ? "block" : "none";
   }
 
-  playerTip.style.width = `${pogoConfig.tipRadius * 2}px`;
-  playerTip.style.height = `${pogoConfig.tipRadius * 2}px`;
-  playerTip.style.marginLeft = `${-pogoConfig.tipRadius}px`;
-  playerTip.style.marginTop = `${-pogoConfig.tipRadius}px`;
-  playerStick.style.height = `${pogoConfig.stickLength}px`;
+  playerTip.style.width = `${TIP_RADIUS * 2}px`;
+  playerTip.style.height = `${TIP_RADIUS * 2}px`;
+  playerTip.style.marginLeft = `${-TIP_RADIUS}px`;
+  playerTip.style.marginTop = `${-TIP_RADIUS}px`;
+  playerStick.style.height = `${BODY_TO_TIP_PX}px`;
 
   function runScan(): void {
     if (!rapier) {
@@ -162,15 +163,15 @@ async function start(): Promise<void> {
     drawMask(maskCanvas, result);
     const rapierStart = performance.now();
     if (sim) {
-      sim.setTerrain(result.polylines, terrainToggles);
+      sim.setTerrain(result.polylines, terrainToggles.guards);
     } else {
       sim = createPogoSim({
-        config: { ...pogoConfig },
+        guards: terrainToggles.guards,
         polylines: result.polylines,
         rapier,
         spawn: SPAWN,
-        terrain: terrainToggles,
       });
+      sim.setTune(tune);
     }
     const rapierMs = performance.now() - rapierStart;
     scanCount += 1;
@@ -195,7 +196,7 @@ async function start(): Promise<void> {
       api = {
         scanCount,
         snapshot: () => snapshot,
-        state: () => snapshot?.state ?? "AIRBORNE",
+        state: () => snapshot?.state ?? "AIR",
       };
       (window as unknown as { __contourPogo?: WindowApi }).__contourPogo = api;
       applyLayers();
@@ -232,7 +233,7 @@ async function start(): Promise<void> {
   const initialState: PanelState = {
     layers,
     params,
-    pogo: pogoConfig,
+    tune,
     source: "builtin",
     terrain: terrainToggles,
   };
@@ -246,9 +247,9 @@ async function start(): Promise<void> {
       params = { ...params, ...patch };
       runScan();
     },
-    onPogo(patch): void {
-      pogoConfig = { ...pogoConfig, ...patch };
-      sim?.setConfig(patch);
+    onTune(patch): void {
+      tune = { ...tune, ...patch };
+      sim?.setTune(tune);
     },
     onRescan(): void {
       runScan();
@@ -355,15 +356,14 @@ async function start(): Promise<void> {
     }
     if (sim) {
       snapshot = sim.step(frameDt, inputState);
-      updatePlayerDom(playerElements, snapshot, pogoConfig.stickLength);
+      updatePlayerDom(playerElements, snapshot, BODY_TO_TIP_PX);
       if (debugVisible && hasDebugLayers()) {
         drawDebug({
           canvas: debugCanvas,
           config: {
-            headRadius: pogoConfig.headRadius,
-            maxGripAngle: pogoConfig.maxGripAngle,
-            stickLength: pogoConfig.stickLength,
-            tipRadius: pogoConfig.tipRadius,
+            bodyHeight: PLAYER_HEIGHT,
+            bodyWidth: PLAYER_WIDTH,
+            tipRadius: TIP_RADIUS,
           },
           contours,
           fps,
@@ -372,7 +372,7 @@ async function start(): Promise<void> {
           world: sim.world,
         });
       }
-      hud.textContent = `scan ${scanCount} · ${snapshot.state} · charge ${Math.round(snapshot.charge * 100)}% · ${fps.toFixed(0)} fps`;
+      hud.textContent = `scan ${scanCount} · ${snapshot.state} · ${fps.toFixed(0)} fps`;
     } else {
       hud.textContent = "loading rapier + first scan...";
     }

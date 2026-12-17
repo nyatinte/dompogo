@@ -123,51 +123,37 @@ function drawNormals(
   context.stroke();
 }
 
+type PlayerDebugConfig = {
+  readonly bodyWidth: number;
+  readonly bodyHeight: number;
+  readonly tipRadius: number;
+};
+
 function drawPlayerDebug(
   context: CanvasRenderingContext2D,
   snapshot: PogoSnapshot,
-  config: { maxGripAngle: number; headRadius: number; tipRadius: number; stickLength: number },
+  config: PlayerDebugConfig,
 ): void {
-  const { pos, tip, angle, groundNormal } = snapshot;
-  const up = { x: Math.sin(angle), y: -Math.cos(angle) };
+  const { pos, tip, angle } = snapshot;
   context.lineWidth = 1.5;
   context.strokeStyle = "#d946ef";
   context.beginPath();
   context.arc(tip.x, tip.y, config.tipRadius, 0, Math.PI * 2);
   context.stroke();
+  context.save();
+  context.translate(pos.x, pos.y);
+  context.rotate(angle);
   context.strokeStyle = "#2563eb";
   context.beginPath();
-  context.arc(pos.x, pos.y, config.headRadius, 0, Math.PI * 2);
-  context.stroke();
-  context.strokeStyle = "#16a34a";
-  context.beginPath();
-  context.moveTo(pos.x, pos.y);
-  context.lineTo(pos.x + up.x * config.stickLength, pos.y + up.y * config.stickLength);
-  context.stroke();
-  if (!groundNormal) {
-    return;
-  }
-  const normalOrigin: Vec2 = { x: tip.x, y: tip.y };
-  context.strokeStyle = "#2563eb";
-  context.beginPath();
-  context.moveTo(normalOrigin.x, normalOrigin.y);
-  context.lineTo(
-    normalOrigin.x + groundNormal.x * 42,
-    normalOrigin.y + groundNormal.y * 42,
+  context.roundRect(
+    -config.bodyWidth / 2,
+    -config.bodyHeight / 2,
+    config.bodyWidth,
+    config.bodyHeight,
+    config.bodyWidth / 2,
   );
   context.stroke();
-  context.strokeStyle = "#f97316";
-  context.beginPath();
-  for (const sign of [-1, 1]) {
-    const fan = config.maxGripAngle * sign;
-    const cos = Math.cos(fan);
-    const sin = Math.sin(fan);
-    const rx = groundNormal.x * cos - groundNormal.y * sin;
-    const ry = groundNormal.x * sin + groundNormal.y * cos;
-    context.moveTo(normalOrigin.x, normalOrigin.y);
-    context.lineTo(normalOrigin.x + rx * 34, normalOrigin.y + ry * 34);
-  }
-  context.stroke();
+  context.restore();
 }
 
 export type DebugDrawInput = {
@@ -177,12 +163,7 @@ export type DebugDrawInput = {
   readonly world: World | null;
   readonly layers: LayerState;
   readonly fps: number;
-  readonly config: {
-    maxGripAngle: number;
-    headRadius: number;
-    tipRadius: number;
-    stickLength: number;
-  };
+  readonly config: PlayerDebugConfig;
 };
 
 export function drawDebug(input: DebugDrawInput): void {
@@ -229,7 +210,7 @@ export function drawDebug(input: DebugDrawInput): void {
   const lines = snapshot
     ? [
         `state ${snapshot.state}`,
-        `charge ${(snapshot.charge * 100).toFixed(0)}%  compression ${snapshot.compression.toFixed(1)}`,
+        `compression ${snapshot.compression.toFixed(1)}px`,
         `vel ${snapshot.vel.x.toFixed(0)}, ${snapshot.vel.y.toFixed(0)}`,
         `angle ${((snapshot.angle * 180) / Math.PI).toFixed(1)}deg  fps ${input.fps.toFixed(0)}`,
       ]
