@@ -6,7 +6,16 @@ import {
 import type { ContourParams, ContourResult, PixelSource } from "./contour/types";
 import { createPogoSim, type PogoSim, type PogoSnapshot } from "./contour-demo/pogo";
 import { loadRapier } from "./pogo/rapier-load";
-import { PLAYER_HEIGHT, PLAYER_WIDTH, TIP_RADIUS } from "./site-pogo/constants";
+import {
+  MODEL_CANVAS_SIZE_PX,
+  PLAYER_HEIGHT,
+  PLAYER_WIDTH,
+  TIP_RADIUS,
+} from "./site-pogo/constants";
+import {
+  mountPogoRenderer3D,
+  type PogoRenderer3D,
+} from "./site-pogo/renderer-3d";
 import type { PogoInputState } from "./site-pogo/simulate-types";
 
 export type ContourView = "site" | "overlay" | "pogo";
@@ -187,6 +196,7 @@ function drawPlayer(
 function createHost(): {
   readonly host: HTMLDivElement;
   readonly canvas: HTMLCanvasElement;
+  readonly model: HTMLCanvasElement;
   readonly hud: HTMLDivElement;
 } {
   const host = document.createElement("div");
@@ -209,6 +219,18 @@ function createHost(): {
   ].join(";");
   const canvas = document.createElement("canvas");
   canvas.style.cssText = "display:block;width:100%;height:100%;";
+  const model = document.createElement("canvas");
+  model.width = MODEL_CANVAS_SIZE_PX;
+  model.height = MODEL_CANVAS_SIZE_PX;
+  model.style.cssText = [
+    "position: absolute",
+    "left: 0",
+    "top: 0",
+    `width: ${MODEL_CANVAS_SIZE_PX}px`,
+    `height: ${MODEL_CANVAS_SIZE_PX}px`,
+    "display: none",
+    "will-change: transform",
+  ].join(";");
   const hud = document.createElement("div");
   hud.style.cssText = [
     "position: fixed",
@@ -222,16 +244,30 @@ function createHost(): {
     "font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace",
     "white-space: pre",
   ].join(";");
-  host.append(canvas, hud);
+  host.append(canvas, model, hud);
   document.documentElement.append(host);
   try {
     host.showPopover();
   } catch {}
-  return { canvas, host, hud };
+  return { canvas, host, hud, model };
 }
 
 export function startContourSession(debugState: boolean): ContourSession {
-  const { canvas, host, hud } = createHost();
+  const { canvas, host, hud, model } = createHost();
+  let penguin: PogoRenderer3D | null = null;
+  void mountPogoRenderer3D(model, {
+    modelUrl: chrome.runtime.getURL("pogo-model.glb"),
+    onContextLost: () => {
+      penguin = null;
+      model.style.display = "none";
+    },
+  }).then((renderer) => {
+    if (disposed) {
+      renderer?.destroy();
+      return;
+    }
+    penguin = renderer;
+  });
   const context = canvas.getContext("2d");
   let disposed = false;
   let rafId = 0;
@@ -262,6 +298,7 @@ export function startContourSession(debugState: boolean): ContourSession {
         message,
         scans,
         tipY: snapshot ? Math.round(snapshot.tip.y) : null,
+        render: penguin ? penguin.backend : "2d",
         view,
         x: snapshot ? Math.round(snapshot.pos.x) : null,
         y: snapshot ? Math.round(snapshot.pos.y) : null,
@@ -403,6 +440,8 @@ export function startContourSession(debugState: boolean): ContourSession {
     return { dpr, height, width };
   }
 
+  let frameDtMs = 0;
+
   function draw(): void {
     if (!context) {
       return;
@@ -415,7 +454,13 @@ export function startContourSession(debugState: boolean): ContourSession {
       context.drawImage(layer, 0, 0, canvas.width, canvas.height);
     }
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (snapshot && !scanning) {
+    const show3d = Boolean(penguin && snapshot && !scanning);
+    model.style.display = show3d ? "block" : "none";
+    if (show3d && penguin && snapshot) {
+      const half = MODEL_CANVAS_SIZE_PX / 2;
+      model.style.transform = `translate3d(${(snapshot.tip.x - half).toFixed(2)}px, ${(snapshot.tip.y - half).toFixed(2)}px, 0)`;
+      penguin.renderSnapshot(snapshot.raw, frameDtMs);
+    } else if (snapshot && !scanning) {
       drawPlayer(context, snapshot);
     }
     const state = snapshot
@@ -438,6 +483,7 @@ export function startContourSession(debugState: boolean): ContourSession {
     }
     const dt = lastTimestamp === 0 ? 0 : (timestamp - lastTimestamp) / 1000;
     lastTimestamp = timestamp;
+    frameDtMs = Math.min(50, Math.max(0, dt * 1000));
     if (sim && !scanning) {
       snapshot = sim.step(dt, input);
     }
@@ -533,6 +579,8 @@ export function startContourSession(debugState: boolean): ContourSession {
       window.removeEventListener("resize", onResize);
       sim?.destroy();
       sim = null;
+      penguin?.destroy();
+      penguin = null;
       try {
         host.hidePopover();
       } catch {}

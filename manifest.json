@@ -28,7 +28,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["rapier_wasm2d_bg.wasm"],
+      "resources": ["rapier_wasm2d_bg.wasm", "pogo-model.glb"],
       "matches": ["<all_urls>"]
     }
   ]

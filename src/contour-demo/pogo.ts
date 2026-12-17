@@ -23,6 +23,7 @@ export type PogoSnapshot = {
   readonly ouch: boolean;
   readonly state: string;
   readonly vel: Vec2;
+  readonly raw: ReturnType<PogoSimulation["step"]>;
 };
 
 export type PogoSimOptions = {
@@ -128,6 +129,7 @@ export function createPogoSim(options: PogoSimOptions): PogoSim {
       grounded: raw.grounded,
       ouch: raw.ouch,
       pos,
+      raw,
       state: stateLabel(raw.grounded, raw.ouch, raw.boostReady),
       tip: { x: raw.tip.x, y: raw.tip.y },
       vel,
