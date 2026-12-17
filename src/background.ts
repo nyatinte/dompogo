@@ -1,4 +1,4 @@
-type DompogoMessageType = "dompogo:contour";
+type DompogoMessageType = "dompogo:contour" | "dompogo:contour-place";
 
 function sendTabMessage(
   tabId: number | undefined,
@@ -11,7 +11,7 @@ function sendTabMessage(
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  sendTabMessage(tab.id, "dompogo:contour");
+  sendTabMessage(tab.id, "dompogo:contour-place");
 });
 
 chrome.commands.onCommand.addListener((command) => {

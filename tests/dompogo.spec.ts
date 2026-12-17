@@ -532,6 +532,17 @@ test("contour mode scans the rendered page once and hops on it with view switchi
   expect((await readContour()).view).toBe("pogo");
   await page.keyboard.press("KeyV");
   expect((await readContour()).view).toBe("site");
+
+  await page.keyboard.press("KeyP");
+  expect((await readContour()).placing).toBe(true);
+  const clickX = platform.left + 480;
+  await page.mouse.click(clickX, platform.top - 120);
+  await page.waitForTimeout(1500);
+  const placed = await readContour();
+  expect(placed.placing).toBe(false);
+  expect(placed.placedX).toBe(clickX);
+  expect(Math.abs(placed.x - clickX)).toBeLessThan(30);
+  expect(placed.tipY).toBeLessThan(platform.top + 6);
   await page.close();
 });
 

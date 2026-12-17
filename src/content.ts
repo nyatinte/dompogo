@@ -464,7 +464,7 @@ function handlePlaceMessage(): void {
 
 let contourSession: ContourSession | null = null;
 
-function toggleContour(debugState: boolean): void {
+function toggleContour(debugState: boolean, startPlacing = false): void {
   if (contourSession) {
     contourSession.destroy();
     contourSession = null;
@@ -475,7 +475,7 @@ function toggleContour(debugState: boolean): void {
     activeSession.destroy();
     activeSession = null;
   }
-  contourSession = startContourSession(debugState);
+  contourSession = startContourSession(debugState, startPlacing);
 }
 
 function shouldAutoStart(): boolean {
@@ -497,6 +497,12 @@ chrome.runtime.onMessage.addListener((message: unknown) => {
     handlePlaceMessage();
   } else if (type === "dompogo:contour") {
     toggleContour(false);
+  } else if (type === "dompogo:contour-place") {
+    if (contourSession) {
+      contourSession.togglePlacement();
+    } else {
+      toggleContour(false, true);
+    }
   }
 });
 

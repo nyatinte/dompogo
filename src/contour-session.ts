@@ -34,6 +34,7 @@ const AIR_COLOR = "#edf1f6";
 
 export type ContourSession = {
   destroy(): void;
+  togglePlacement(): void;
 };
 
 type CaptureResponse =
@@ -252,7 +253,10 @@ function createHost(): {
   return { canvas, host, hud, model };
 }
 
-export function startContourSession(debugState: boolean): ContourSession {
+export function startContourSession(
+  debugState: boolean,
+  startPlacing = false,
+): ContourSession {
   const { canvas, host, hud, model } = createHost();
   let penguin: PogoRenderer3D | null = null;
   void mountPogoRenderer3D(model, {
@@ -285,6 +289,8 @@ export function startContourSession(debugState: boolean): ContourSession {
   let scrollTimer = 0;
   let scrollAnchor = { x: window.scrollX, y: window.scrollY };
   let input: PogoInputState = { jump: false, left: false, right: false };
+  let placing = false;
+  let placedDoc: { x: number; y: number } | null = null;
 
   function publishState(): void {
     if (!debugState) {
@@ -296,6 +302,8 @@ export function startContourSession(debugState: boolean): ContourSession {
         contours: result?.polylines.length ?? 0,
         grounded: snapshot?.grounded ?? false,
         message,
+        placedX: placedDoc ? Math.round(placedDoc.x - window.scrollX) : null,
+        placing,
         scans,
         tipY: snapshot ? Math.round(snapshot.tip.y) : null,
         render: penguin ? penguin.backend : "2d",
@@ -378,7 +386,15 @@ export function startContourSession(debugState: boolean): ContourSession {
           height,
           PLAYER_HEIGHT * 2,
         ) ?? { x: width / 2, y: height * 0.3 };
-      const spawn = anchor && isAir(compiled, anchor, width, height) ? anchor : picked;
+      const placed = placedDoc
+        ? { x: placedDoc.x - window.scrollX, y: placedDoc.y - window.scrollY }
+        : null;
+      const spawn =
+        anchor && isAir(compiled, anchor, width, height)
+          ? anchor
+          : placed && isAir(compiled, placed, width, height)
+            ? placed
+            : picked;
       const rapier = await loadRapier();
       if (disposed) {
         return;
@@ -411,6 +427,51 @@ export function startContourSession(debugState: boolean): ContourSession {
       scanning = false;
       publishState();
     }
+  }
+
+  // Lift a click inside a solid up to the surface so the penguin never spawns buried.
+  function liftToAir(point: { x: number; y: number }): { x: number; y: number } {
+    if (!result) {
+      return point;
+    }
+    const { gridHeight, gridWidth, mask } = result;
+    const cellH = window.innerHeight / gridHeight;
+    const gx = Math.min(gridWidth - 1, Math.max(0, Math.floor((point.x / window.innerWidth) * gridWidth)));
+    let gy = Math.min(gridHeight - 1, Math.max(0, Math.floor(point.y / cellH)));
+    if (!mask[gy * gridWidth + gx]) {
+      return point;
+    }
+    while (gy > 0 && mask[gy * gridWidth + gx]) {
+      gy -= 1;
+    }
+    return { x: point.x, y: (gy + 1) * cellH };
+  }
+
+  function placeAt(clientX: number, clientY: number): void {
+    const spawn = liftToAir({ x: clientX, y: clientY });
+    placedDoc = { x: spawn.x + window.scrollX, y: spawn.y + window.scrollY };
+    sim?.setSpawn(spawn);
+    snapshot = sim?.snapshot() ?? snapshot;
+    setPlacing(false);
+  }
+
+  function setPlacing(next: boolean): void {
+    placing = next;
+    host.style.pointerEvents = next ? "auto" : "none";
+    host.style.cursor = next ? "crosshair" : "";
+    publishState();
+  }
+
+  function respawn(): void {
+    if (sim && placedDoc) {
+      sim.setSpawn({
+        x: placedDoc.x - window.scrollX,
+        y: placedDoc.y - window.scrollY,
+      });
+      snapshot = sim.snapshot();
+      return;
+    }
+    sim?.respawn();
   }
 
   function isAir(
@@ -473,7 +534,10 @@ export function startContourSession(debugState: boolean): ContourSession {
     hud.textContent = [
       `dompogo · view: ${VIEW_LABEL[view]}  [V] switch`,
       `${result?.polylines.length ?? 0} contours · ${result?.segmentCount ?? 0} segments · scan ${scanMs.toFixed(0)}ms`,
-      message || `${state}${snapshot?.boostReady ? " +BOOST" : ""} · A/D tilt · Space jump · R respawn · S rescan`,
+      placing
+        ? "click anywhere to place the penguin · Esc cancel"
+        : message ||
+          `${state}${snapshot?.boostReady ? " +BOOST" : ""} · A/D tilt · Space jump · P place · R respawn · S rescan`,
     ].join("\n");
   }
 
@@ -522,16 +586,38 @@ export function startContourSession(debugState: boolean): ContourSession {
     if (event.repeat) {
       return;
     }
-    if (event.code === "KeyV") {
+    if (event.code === "Escape" && placing) {
+      setPlacing(false);
+      event.preventDefault();
+    } else if (event.code === "KeyP") {
+      setPlacing(!placing);
+      event.preventDefault();
+    } else if (event.code === "KeyV") {
       view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
       publishState();
       event.preventDefault();
     } else if (event.code === "KeyR") {
-      sim?.respawn();
+      respawn();
       event.preventDefault();
     } else if (event.code === "KeyS") {
       void scan(null);
       event.preventDefault();
+    }
+  };
+  const onPlaceClick = (event: MouseEvent): void => {
+    if (!placing) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    if (sim && !scanning) {
+      placeAt(event.clientX, event.clientY);
+    }
+  };
+  const swallowPointer = (event: Event): void => {
+    if (placing) {
+      event.preventDefault();
+      event.stopPropagation();
     }
   };
   const onKeyUp = (event: KeyboardEvent): void => {
@@ -564,10 +650,20 @@ export function startContourSession(debugState: boolean): ContourSession {
   window.addEventListener("blur", onBlur);
   window.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", onResize);
+  host.addEventListener("click", onPlaceClick);
+  host.addEventListener("pointerdown", swallowPointer);
+  host.addEventListener("mousedown", swallowPointer);
+  host.addEventListener("contextmenu", swallowPointer);
   rafId = requestAnimationFrame(tick);
   void scan(null);
+  if (startPlacing) {
+    setPlacing(true);
+  }
 
   return {
+    togglePlacement(): void {
+      setPlacing(!placing);
+    },
     destroy(): void {
       disposed = true;
       cancelAnimationFrame(rafId);
