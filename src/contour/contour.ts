@@ -108,6 +108,21 @@ function sobelMagnitude(
   return Math.hypot(gx, gy);
 }
 
+// Page background = most common luminance, so solids are whatever stands out from it.
+export function dominantLuminance(lum: Float32Array): number {
+  const histogram = new Uint32Array(256);
+  for (let i = 0; i < lum.length; i += 1) {
+    histogram[Math.max(0, Math.min(255, Math.round(lum[i])))] += 1;
+  }
+  let best = 0;
+  for (let value = 1; value < 256; value += 1) {
+    if (histogram[value] > histogram[best]) {
+      best = value;
+    }
+  }
+  return best;
+}
+
 export function binarize(
   pixels: PixelSource,
   params: ContourParams,
@@ -131,6 +146,8 @@ export function binarize(
   if (params.blurRadius > 0) {
     lum = boxBlur(lum, width, height, params.blurRadius);
   }
+  const background =
+    params.mode === "contrast" ? dominantLuminance(lum) : 0;
   let mask: Uint8Array = new Uint8Array(count);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -141,7 +158,9 @@ export function binarize(
       const solid =
         params.mode === "sobel"
           ? sobelMagnitude(lum, width, height, x, y) >= params.threshold
-          : lum[index] < params.threshold;
+          : params.mode === "contrast"
+            ? Math.abs(lum[index] - background) >= params.threshold
+            : lum[index] < params.threshold;
       mask[index] = (params.invert ? !solid : solid) ? 1 : 0;
     }
   }
@@ -424,10 +443,12 @@ function pointToGrid(
   point: Vec2,
   gridWidth: number,
   gridHeight: number,
+  worldWidth: number,
+  worldHeight: number,
 ): Vec2 {
   return {
-    x: (point.x * gridWidth) / WORLD_WIDTH,
-    y: (point.y * gridHeight) / WORLD_HEIGHT,
+    x: (point.x * gridWidth) / worldWidth,
+    y: (point.y * gridHeight) / worldHeight,
   };
 }
 
@@ -451,11 +472,13 @@ export function orientPolylines(
   mask: Uint8Array,
   gridWidth: number,
   gridHeight: number,
+  worldWidth: number = WORLD_WIDTH,
+  worldHeight: number = WORLD_HEIGHT,
 ): Array<Polyline> {
   const oriented: Array<Polyline> = [];
   for (const polyline of polylines) {
     const gridPoints = polyline.points.map((point) =>
-      pointToGrid(point, gridWidth, gridHeight),
+      pointToGrid(point, gridWidth, gridHeight, worldWidth, worldHeight),
     );
     const count = gridPoints.length;
     const segmentCount = polyline.closed ? count : count - 1;
@@ -519,8 +542,10 @@ export function compileContours(
   const segments = marchingSquares(mask, params.gridWidth, params.gridHeight);
   const marchingEnd = performance.now();
 
-  const scaleX = WORLD_WIDTH / params.gridWidth;
-  const scaleY = WORLD_HEIGHT / params.gridHeight;
+  const worldWidth = params.worldWidth ?? WORLD_WIDTH;
+  const worldHeight = params.worldHeight ?? WORLD_HEIGHT;
+  const scaleX = worldWidth / params.gridWidth;
+  const scaleY = worldHeight / params.gridHeight;
   const rawPolylines: Array<Polyline> = chainSegments(segments).map(
     (polyline) => ({
       points: polyline.points.map((point) => ({
@@ -555,6 +580,8 @@ export function compileContours(
     mask,
     params.gridWidth,
     params.gridHeight,
+    worldWidth,
+    worldHeight,
   );
   const simplifyEnd = performance.now();
 
@@ -602,4 +629,30 @@ export function captureSource(
   context.drawImage(source, 0, 0, gridWidth, gridHeight);
   const image = context.getImageData(0, 0, gridWidth, gridHeight);
   return { data: image.data, width: gridWidth, height: gridHeight };
+}
+
+// Leftmost column (from 12% width) whose first solid cell has enough clear air above it.
+export function pickSpawnFromMask(
+  mask: Uint8Array,
+  gridWidth: number,
+  gridHeight: number,
+  worldWidth: number,
+  worldHeight: number,
+  headroom: number,
+): Vec2 | null {
+  const cellW = worldWidth / gridWidth;
+  const cellH = worldHeight / gridHeight;
+  const minRow = Math.ceil(headroom / cellH);
+  for (let gx = Math.floor(gridWidth * 0.12); gx < gridWidth - 2; gx += 2) {
+    for (let gy = 0; gy < gridHeight; gy += 1) {
+      if (!mask[gy * gridWidth + gx]) {
+        continue;
+      }
+      if (gy >= minRow) {
+        return { x: (gx + 0.5) * cellW, y: gy * cellH };
+      }
+      break;
+    }
+  }
+  return null;
 }

@@ -3,6 +3,8 @@
   "name": "dompogo",
   "version": "0.1.0",
   "description": "Pogostuck-style pogo hopping on visible DOM elements",
+  "permissions": ["activeTab"],
+  "host_permissions": ["<all_urls>"],
   "action": {
     "default_title": "Toggle dompogo"
   },

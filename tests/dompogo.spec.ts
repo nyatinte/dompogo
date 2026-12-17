@@ -497,6 +497,44 @@ test("OBB mode keeps rotated element angle and Digit1 switches to AABB", async (
   await page.close();
 });
 
+test("contour mode scans the rendered page once and hops on it with view switching", async () => {
+  const page = await context!.newPage();
+  await page.goto(`${baseUrl}/?dompogo=contour`);
+  const readContour = () =>
+    page.evaluate(() =>
+      JSON.parse(
+        document
+          .getElementById("dompogo-contour")
+          ?.getAttribute("data-dompogo-contour") ?? "null",
+      ),
+    );
+  await page.waitForFunction(
+    () => {
+      const raw = document
+        .getElementById("dompogo-contour")
+        ?.getAttribute("data-dompogo-contour");
+      if (!raw) {
+        return false;
+      }
+      const state = JSON.parse(raw);
+      return state.scans === 1 && state.contours > 0 && state.grounded;
+    },
+    undefined,
+    { timeout: 10_000 },
+  );
+  const platform = await platformRect(page);
+  await page.waitForTimeout(1500);
+  const state = await readContour();
+  expect(state.scans).toBe(1);
+  expect(state.tipY).toBeLessThan(platform.top + 6);
+  expect(state.view).toBe("overlay");
+  await page.keyboard.press("KeyV");
+  expect((await readContour()).view).toBe("pogo");
+  await page.keyboard.press("KeyV");
+  expect((await readContour()).view).toBe("site");
+  await page.close();
+});
+
 test("wasm initializes on a strict-CSP page", async () => {
   const page = await context!.newPage();
   await page.setViewportSize({ width: 1024, height: 768 });

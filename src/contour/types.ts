@@ -1,6 +1,6 @@
 export type Vec2 = { readonly x: number; readonly y: number };
 
-export type BinarizeMode = "luminance" | "sobel";
+export type BinarizeMode = "luminance" | "sobel" | "contrast";
 
 export type ContourParams = {
   readonly gridWidth: number;
@@ -13,6 +13,8 @@ export type ContourParams = {
   readonly simplifyEpsilon: number;
   readonly minPerimeter: number;
   readonly minVertices: number;
+  readonly worldWidth?: number;
+  readonly worldHeight?: number;
 };
 
 export const WORLD_WIDTH = 1280;

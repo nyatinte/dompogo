@@ -1,3 +1,4 @@
+import { startContourSession, type ContourSession } from "./contour-session";
 import { createOverlay, type Overlay } from "./overlay";
 import { clamp, type Point2D } from "./pogo/coords";
 import {
@@ -461,6 +462,22 @@ function handlePlaceMessage(): void {
   void startSession(false, true);
 }
 
+let contourSession: ContourSession | null = null;
+
+function toggleContour(debugState: boolean): void {
+  if (contourSession) {
+    contourSession.destroy();
+    contourSession = null;
+    return;
+  }
+  if (activeSession) {
+    sessionToken += 1;
+    activeSession.destroy();
+    activeSession = null;
+  }
+  contourSession = startContourSession(debugState);
+}
+
 function shouldAutoStart(): boolean {
   const params = new URLSearchParams(window.location.search);
   return (
@@ -478,9 +495,13 @@ chrome.runtime.onMessage.addListener((message: unknown) => {
     toggle();
   } else if (type === "dompogo:place") {
     handlePlaceMessage();
+  } else if (type === "dompogo:contour") {
+    toggleContour(false);
   }
 });
 
-if (shouldAutoStart()) {
+if (new URLSearchParams(window.location.search).get("dompogo") === "contour") {
+  toggleContour(true);
+} else if (shouldAutoStart()) {
   void startSession(true);
 }

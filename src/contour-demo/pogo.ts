@@ -30,6 +30,8 @@ export type PogoSimOptions = {
   readonly polylines: ReadonlyArray<Polyline>;
   readonly spawn: Vec2;
   readonly guards: boolean;
+  readonly width?: number;
+  readonly height?: number;
 };
 
 export type PogoSim = {
@@ -37,41 +39,41 @@ export type PogoSim = {
   step(frameDt: number, input: PogoInput): PogoSnapshot;
   snapshot(): PogoSnapshot;
   respawn(): void;
-  setTerrain(polylines: ReadonlyArray<Polyline>, guards: boolean): void;
+  setTerrain(
+    polylines: ReadonlyArray<Polyline>,
+    guards: boolean,
+    spawn?: Vec2,
+  ): void;
   setTune(overrides: PogoTuneOverrides): void;
   destroy(): void;
 };
 
 const NO_GOAL = { maxX: -1, maxY: -1, minX: 0, minY: 0 };
-const STAGE_BOUNDS = {
-  maxX: WORLD_WIDTH,
-  maxY: WORLD_HEIGHT,
-  minX: 0,
-  minY: -WORLD_HEIGHT,
-};
 const IDLE: PogoInput = { jump: false, left: false, right: false };
 
-const GUARD_POLYLINES: ReadonlyArray<TerrainPolyline> = [
-  {
+function guardPolyline(width: number, height: number): TerrainPolyline {
+  return {
     closed: false,
     points: [
-      { x: 2, y: -WORLD_HEIGHT },
-      { x: 2, y: WORLD_HEIGHT - 2 },
-      { x: WORLD_WIDTH - 2, y: WORLD_HEIGHT - 2 },
-      { x: WORLD_WIDTH - 2, y: -WORLD_HEIGHT },
+      { x: 2, y: -height },
+      { x: 2, y: height - 2 },
+      { x: width - 2, y: height - 2 },
+      { x: width - 2, y: -height },
     ],
-  },
-];
+  };
+}
 
 function toTerrain(
   polylines: ReadonlyArray<Polyline>,
   guards: boolean,
+  width: number,
+  height: number,
 ): Array<TerrainPolyline> {
   const terrain = polylines.map((polyline) => ({
     closed: polyline.closed,
     points: polyline.points.map((point) => ({ x: point.x, y: point.y })),
   }));
-  return guards ? [...terrain, ...GUARD_POLYLINES] : terrain;
+  return guards ? [...terrain, guardPolyline(width, height)] : terrain;
 }
 
 function stateLabel(grounded: boolean, ouch: boolean, boost: boolean): string {
@@ -80,7 +82,10 @@ function stateLabel(grounded: boolean, ouch: boolean, boost: boolean): string {
 }
 
 export function createPogoSim(options: PogoSimOptions): PogoSim {
-  const { rapier, spawn } = options;
+  const { rapier } = options;
+  const width = options.width ?? WORLD_WIDTH;
+  const height = options.height ?? WORLD_HEIGHT;
+  let spawn = options.spawn;
   let tune: PogoTuneOverrides = {};
   let sim: PogoSimulation = build(options.polylines, options.guards);
   let current = sample(sim.step(0, IDLE), 0, null);
@@ -92,8 +97,8 @@ export function createPogoSim(options: PogoSimOptions): PogoSim {
     const next = createPogoSimulationWith(rapier, {
       goalZone: NO_GOAL,
       spawn,
-      stageBounds: STAGE_BOUNDS,
-      terrain: toTerrain(polylines, guards),
+      stageBounds: { maxX: width, maxY: height, minX: 0, minY: -height },
+      terrain: toTerrain(polylines, guards, width, height),
     });
     next.setTune(tune);
     return next;
@@ -137,7 +142,8 @@ export function createPogoSim(options: PogoSimOptions): PogoSim {
       sim.respawn("manual");
       current = sample(sim.step(0, IDLE), 0, null);
     },
-    setTerrain(polylines, guards): void {
+    setTerrain(polylines, guards, nextSpawn): void {
+      spawn = nextSpawn ?? spawn;
       sim.destroy();
       sim = build(polylines, guards);
       current = sample(sim.step(0, IDLE), 0, null);
