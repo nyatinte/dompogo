@@ -17,6 +17,7 @@ import {
   createTerrainWatcher,
   pickSpawnPoint,
   SPAWN_CLEARANCE_PX,
+  type TerrainExtractionMode,
   type TerrainWatcher,
 } from "./terrain";
 
@@ -183,6 +184,16 @@ async function startSession(
   const overlay: Overlay = createOverlay({ debugState });
   let currentTerrain: Array<TerrainRect> = [];
   let currentTerrainElements: Set<Element> = new Set();
+  let terrainMode: TerrainExtractionMode = "obb";
+  let showAabbDebug = true;
+
+  function setTerrainMode(mode: TerrainExtractionMode): void {
+    if (terrainMode === mode) {
+      return;
+    }
+    terrainMode = mode;
+    terrainWatcher?.rebuild();
+  }
 
   const swallowMouseEvent = (event: MouseEvent): void => {
     event.preventDefault();
@@ -270,6 +281,23 @@ async function startSession(
       setPlacementMode(!placementMode);
       return;
     }
+    if (pressed && !event.repeat && simulation) {
+      if (event.code === "Digit1") {
+        event.preventDefault();
+        setTerrainMode("aabb");
+        return;
+      }
+      if (event.code === "Digit2") {
+        event.preventDefault();
+        setTerrainMode("obb");
+        return;
+      }
+      if (event.code === "Digit3") {
+        event.preventDefault();
+        showAabbDebug = !showAabbDebug;
+        return;
+      }
+    }
     if (pressed && event.code === "KeyR" && !event.repeat && simulation) {
       simulation.respawn();
       return;
@@ -319,7 +347,7 @@ async function startSession(
     if (disposed || myToken !== sessionToken) {
       return;
     }
-    const initialTerrain = collectTerrain(overlay.host);
+    const initialTerrain = collectTerrain(overlay.host, terrainMode);
     currentTerrain = initialTerrain.rects;
     currentTerrainElements = new Set(initialTerrain.elements);
     currentSpawn = pickSpawnPoint(
@@ -341,6 +369,7 @@ async function startSession(
     terrainWatcher = createTerrainWatcher({
       ignoreRoot: overlay.host,
       initialElements: initialTerrain.elements,
+      getMode: () => terrainMode,
       onDialogOpen: () => {
         overlay.promoteTopLayer();
       },
@@ -378,12 +407,18 @@ async function startSession(
       const dtMs = lastTimestamp === 0 ? 0 : timestamp - lastTimestamp;
       lastTimestamp = timestamp;
       const snapshot = sim.step(dtMs, inputState);
-      overlay.render(snapshot, currentTerrain, "ready", renderDebug());
+      overlay.render(snapshot, currentTerrain, "ready", renderDebug(), {
+        mode: terrainMode,
+        showAabb: showAabbDebug,
+      });
       rafId = requestAnimationFrame(tick);
     };
 
     const initialSnapshot = sim.step(0, inputState);
-    overlay.render(initialSnapshot, currentTerrain, "ready", renderDebug());
+    overlay.render(initialSnapshot, currentTerrain, "ready", renderDebug(), {
+      mode: terrainMode,
+      showAabb: showAabbDebug,
+    });
     rafId = requestAnimationFrame(tick);
     if (placementRequested) {
       setPlacementMode(true);

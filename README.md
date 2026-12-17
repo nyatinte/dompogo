@@ -11,6 +11,8 @@ Feasibility study for a year-end LT. Physics parameters come from nyatinte/nyati
 - `P`: toggle click-to-place spawn mode while active
 - Click (in placement mode): place spawn on the clicked element (or coordinate) and respawn there
 - `Esc`: cancel placement mode without changing spawn
+- `1` / `2`: switch terrain extraction between naive AABB and oriented OBB (default)
+- `3`: toggle the AABB trap and normal debug overlay
 - `A` / `D` / `Space`: lean left, lean right, charge/jump
 - `R`: respawn at current spawn
 

@@ -9,6 +9,7 @@ import {
 } from "../src/pogo/constants";
 
 type Rect = {
+  angleRad?: number;
   left: number;
   top: number;
   width: number;
@@ -190,6 +191,22 @@ const PLACE_HTML = `<!doctype html>
 </html>
 `;
 
+const ROTATED_HTML = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>dompogo rotated fixture</title>
+    <style>
+      body { margin: 0; padding: 0; min-height: 100vh; }
+      #rotated-platform { position: absolute; left: 400px; top: 320px; width: 360px; height: 48px; background: #334155; transform: rotate(20deg); }
+    </style>
+  </head>
+  <body>
+    <div id="rotated-platform"></div>
+  </body>
+</html>
+`;
+
 const CLICKED_HTML = `<!doctype html>
 <html>
   <head><meta charset="utf-8" /><title>clicked</title></head>
@@ -234,6 +251,10 @@ async function startFixtureServer(): Promise<{
       }
       if (pathname === "/red") {
         res.end(RED_FIXTURE_HTML);
+        return;
+      }
+      if (pathname === "/rotated") {
+        res.end(ROTATED_HTML);
         return;
       }
       res.end(FIXTURE_HTML);
@@ -447,6 +468,33 @@ test("opaque rgb(255, 0, 0) box without text is terrain", async () => {
 
   const state = (await handle.jsonValue()) as DompogoState;
   expectGroundedOnPlatform(state, boxRect);
+});
+
+test("OBB mode keeps rotated element angle and Digit1 switches to AABB", async () => {
+  const page = await context!.newPage();
+  await page.goto(`${baseUrl}/rotated?dompogo=1`);
+  const obbState = await waitForDompogoState(
+    page,
+    (s) =>
+      s.wasm === "ready" &&
+      s.colliderRects.some(
+        (rect) =>
+          rect.angleRad !== undefined &&
+          Math.abs(rect.angleRad - (Math.PI * 20) / 180) < 0.02,
+      ),
+  );
+  expect(obbState.colliders).toBeGreaterThanOrEqual(1);
+
+  await page.keyboard.press("Digit1");
+  const aabbState = await waitForDompogoState(
+    page,
+    (s) =>
+      s.wasm === "ready" &&
+      s.colliderRects.length > 0 &&
+      s.colliderRects.every((rect) => rect.angleRad === undefined),
+  );
+  expect(aabbState.colliders).toBeGreaterThanOrEqual(1);
+  await page.close();
 });
 
 test("wasm initializes on a strict-CSP page", async () => {

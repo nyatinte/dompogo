@@ -1,6 +1,16 @@
 import type { Point2D } from "./pogo/coords";
 import type { TerrainRect } from "./pogo/simulate-types";
 
+export type TerrainExtractionMode = "aabb" | "obb";
+
+type Linear2D = {
+  readonly a: number;
+  readonly b: number;
+  readonly c: number;
+  readonly d: number;
+};
+
+const IDENTITY_LINEAR: Linear2D = { a: 1, b: 0, c: 0, d: 1 };
 const MAX_TERRAIN_RECTS = 300;
 const MIN_ELEMENT_SIZE_PX = 4;
 const FULL_VIEWPORT_RATIO = 0.85;
@@ -94,19 +104,132 @@ function hasDirectText(el: Element): boolean {
   return false;
 }
 
+function multiplyLinear(left: Linear2D, right: Linear2D): Linear2D {
+  return {
+    a: left.a * right.a + left.c * right.b,
+    b: left.b * right.a + left.d * right.b,
+    c: left.a * right.c + left.c * right.d,
+    d: left.b * right.c + left.d * right.d,
+  };
+}
+
+function parseLinear(transform: string): Linear2D | null {
+  try {
+    const matrix = new DOMMatrixReadOnly(transform);
+    return { a: matrix.a, b: matrix.b, c: matrix.c, d: matrix.d };
+  } catch {
+    return null;
+  }
+}
+
+function linearMatrixFor(
+  el: Element,
+  style: CSSStyleDeclaration,
+  cache: Map<Element, Linear2D>,
+): Linear2D {
+  const cached = cache.get(el);
+  if (cached) {
+    return cached;
+  }
+  const parent = el.parentElement;
+  const parentLinear =
+    parent && parent !== document.documentElement
+      ? linearMatrixFor(parent, window.getComputedStyle(parent), cache)
+      : IDENTITY_LINEAR;
+  const own =
+    style.transform && style.transform !== "none"
+      ? (parseLinear(style.transform) ?? IDENTITY_LINEAR)
+      : IDENTITY_LINEAR;
+  const total = multiplyLinear(parentLinear, own);
+  cache.set(el, total);
+  return total;
+}
+
+function isLinearIdentity(linear: Linear2D): boolean {
+  return (
+    Math.abs(linear.a - 1) < 1e-4 &&
+    Math.abs(linear.b) < 1e-4 &&
+    Math.abs(linear.c) < 1e-4 &&
+    Math.abs(linear.d - 1) < 1e-4
+  );
+}
+
+function orientedRectFor(
+  el: Element,
+  style: CSSStyleDeclaration,
+  aabb: DOMRect,
+  mode: TerrainExtractionMode,
+  linearCache: Map<Element, Linear2D>,
+): TerrainRect {
+  if (mode === "aabb" || !(el instanceof HTMLElement)) {
+    return {
+      height: aabb.height,
+      left: aabb.left,
+      top: aabb.top,
+      width: aabb.width,
+    };
+  }
+  const linear = linearMatrixFor(el, style, linearCache);
+  if (isLinearIdentity(linear)) {
+    return {
+      height: aabb.height,
+      left: aabb.left,
+      top: aabb.top,
+      width: aabb.width,
+    };
+  }
+  const angleRad = Math.atan2(linear.b, linear.a);
+  const rotated = Math.abs(linear.b) > 1e-4 || Math.abs(linear.c) > 1e-4;
+  if (!rotated) {
+    return {
+      height: aabb.height,
+      left: aabb.left,
+      top: aabb.top,
+      width: aabb.width,
+    };
+  }
+  const scaleX = Math.max(1e-4, Math.hypot(linear.a, linear.b));
+  const scaleY = Math.max(1e-4, Math.hypot(linear.c, linear.d));
+  const width = Math.max(4, (el.offsetWidth || aabb.width) * scaleX);
+  const height = Math.max(4, (el.offsetHeight || aabb.height) * scaleY);
+  const centerX = aabb.left + aabb.width / 2;
+  const centerY = aabb.top + aabb.height / 2;
+  return {
+    angleRad,
+    height,
+    left: centerX - width / 2,
+    top: centerY - height / 2,
+    width,
+  };
+}
+
+function orientedTop(rect: TerrainRect): number {
+  if (!rect.angleRad) {
+    return rect.top;
+  }
+  const sin = Math.abs(Math.sin(rect.angleRad));
+  const cos = Math.abs(Math.cos(rect.angleRad));
+  const centerY = rect.top + rect.height / 2;
+  return centerY - (rect.width * sin + rect.height * cos) / 2;
+}
+
 type Candidate = {
   readonly area: number;
   readonly element: Element;
   readonly rect: TerrainRect;
 };
 
-export function collectTerrain(ignoreRoot: Element | null): {
+export function collectTerrain(
+  ignoreRoot: Element | null,
+  mode: TerrainExtractionMode = "obb",
+): {
   elements: Array<Element>;
   rects: Array<TerrainRect>;
 } {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const candidates: Array<Candidate> = [];
+  const linearCache = new Map<Element, Linear2D>();
   const all = document.body ? document.body.getElementsByTagName("*") : [];
 
   for (let i = 0; i < all.length; i += 1) {
@@ -157,12 +280,7 @@ export function collectTerrain(ignoreRoot: Element | null): {
     candidates.push({
       area: clippedW * clippedH,
       element: el,
-      rect: {
-        height: rect.height,
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-      },
+      rect: orientedRectFor(el, style, rect, mode, linearCache),
     });
   }
 
@@ -189,7 +307,8 @@ export function pickSpawnPoint(
   let bestScore = Number.POSITIVE_INFINITY;
 
   for (const rect of rects) {
-    if (rect.top < SPAWN_CLEARANCE_PX || rect.top > viewportHeight - 10) {
+    const top = orientedTop(rect);
+    if (top < SPAWN_CLEARANCE_PX || top > viewportHeight - 10) {
       continue;
     }
     const dx =
@@ -199,7 +318,7 @@ export function pickSpawnPoint(
             Math.abs(centerX - rect.left),
             Math.abs(centerX - (rect.left + rect.width)),
           );
-    const score = dx * 2 + rect.top;
+    const score = dx * 2 + top;
     if (score < bestScore) {
       bestScore = score;
       best = rect;
@@ -216,13 +335,14 @@ export function pickSpawnPoint(
   );
   return {
     x: spawnX,
-    y: Math.max(20, best.top - SPAWN_CLEARANCE_PX),
+    y: Math.max(20, orientedTop(best) - SPAWN_CLEARANCE_PX),
   };
 }
 
 export type TerrainWatcherOptions = {
   readonly ignoreRoot: Element;
   readonly initialElements: ReadonlyArray<Element>;
+  readonly getMode?: () => TerrainExtractionMode;
   readonly onRebuild: (
     rects: Array<TerrainRect>,
     elements: Array<Element>,
@@ -234,6 +354,7 @@ export type TerrainWatcherOptions = {
 export type TerrainWatcher = {
   destroy(): void;
   flush(): void;
+  rebuild(): void;
 };
 
 export function createTerrainWatcher(
@@ -307,7 +428,10 @@ export function createTerrainWatcher(
     if (destroyed) {
       return;
     }
-    const { elements, rects } = collectTerrain(options.ignoreRoot);
+    const { elements, rects } = collectTerrain(
+      options.ignoreRoot,
+      options.getMode?.() ?? "obb",
+    );
     syncElementObservers(elements);
     const scrollDx = pendingScrollDx;
     const scrollDy = pendingScrollDy;
@@ -380,6 +504,9 @@ export function createTerrainWatcher(
       if (rafId !== 0) {
         rebuildNow();
       }
+    },
+    rebuild(): void {
+      rebuildNow();
     },
     destroy(): void {
       destroyed = true;

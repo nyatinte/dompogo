@@ -116,16 +116,24 @@ export function createPogoWorld(
         x: rect.left + w / 2,
         y: rect.top + h / 2,
       });
-      const collider = world.createCollider(
-        api.ColliderDesc.cuboid(pxToMeters(w / 2), pxToMeters(h / 2)).setTranslation(
-          center.x,
-          center.y,
-        ),
-        terrainBody,
-      );
+      const angleRad = rect.angleRad ?? 0;
+      const colliderDesc = api.ColliderDesc.cuboid(
+        pxToMeters(w / 2),
+        pxToMeters(h / 2),
+      ).setTranslation(center.x, center.y);
+      if (angleRad !== 0) {
+        colliderDesc.setRotation(stageAngleToRapier(angleRad));
+      }
+      const collider = world.createCollider(colliderDesc, terrainBody);
       terrainColliders.push(collider);
       terrainHandles.add(collider.handle);
-      nextRects.push({ height: h, left: rect.left, top: rect.top, width: w });
+      nextRects.push({
+        ...(angleRad !== 0 ? { angleRad } : {}),
+        height: h,
+        left: rect.left,
+        top: rect.top,
+        width: w,
+      });
     }
     currentTerrainRects = nextRects;
   }

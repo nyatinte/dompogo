@@ -7,6 +7,7 @@ export type PogoInputState = {
 };
 
 export type TerrainRect = {
+  readonly angleRad?: number;
   readonly left: number;
   readonly top: number;
   readonly width: number;
