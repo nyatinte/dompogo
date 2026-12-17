@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>contour pogo</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b1220;
+        color: #e2e8f0;
+        font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      }
+      #stage {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 1280px;
+        height: 720px;
+        transform-origin: 0 0;
+        overflow: hidden;
+        background: #edf1f6;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      }
+      #stage canvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1280px;
+        height: 720px;
+        pointer-events: none;
+      }
+      #player {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 0;
+        height: 0;
+        pointer-events: none;
+        will-change: transform;
+      }
+      #player-stick {
+        position: absolute;
+        left: -4px;
+        top: 0;
+        width: 8px;
+        height: 48px;
+        transform-origin: 4px 0;
+        background: #0ea5e9;
+        border-radius: 4px;
+      }
+      #player-head {
+        position: absolute;
+        left: -14px;
+        top: -14px;
+        width: 28px;
+        height: 28px;
+        box-sizing: border-box;
+        border-radius: 50%;
+        background: #f43f5e;
+        border: 3px solid #fff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.4);
+      }
+      #player-tip {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 10px;
+        height: 10px;
+        margin-left: -5px;
+        margin-top: -5px;
+        box-sizing: border-box;
+        border-radius: 50%;
+        background: #facc15;
+        border: 2px solid #fff;
+      }
+      #hud {
+        position: absolute;
+        left: 12px;
+        top: 12px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        background: rgba(15, 23, 42, 0.82);
+        color: #e2e8f0;
+        font: 13px ui-monospace, SFMono-Regular, Menlo, monospace;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #panel {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        bottom: 12px;
+        width: 288px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: rgba(15, 23, 42, 0.94);
+        border: 1px solid #334155;
+        border-radius: 12px;
+        font-size: 12px;
+        backdrop-filter: blur(8px);
+        z-index: 10;
+      }
+      #panel.collapsed {
+        bottom: auto;
+        width: auto;
+      }
+      #panel.collapsed .panel-body {
+        display: none;
+      }
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border-bottom: 1px solid #1e293b;
+        font-size: 13px;
+      }
+      .panel-collapse,
+      .panel-button {
+        padding: 4px 8px;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .panel-body {
+        overflow-y: auto;
+        padding: 4px 12px 12px;
+      }
+      .panel-section {
+        padding: 8px 0;
+        border-bottom: 1px solid #1e293b;
+      }
+      .panel-section h3 {
+        margin: 0 0 6px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #94a3b8;
+      }
+      .panel-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 3px 0;
+      }
+      .panel-row-slider {
+        gap: 6px;
+      }
+      .panel-label {
+        flex: 1;
+        color: #cbd5e1;
+      }
+      .panel-row input[type="range"] {
+        width: 110px;
+      }
+      .panel-row select {
+        padding: 2px 4px;
+        border: 1px solid #334155;
+        border-radius: 6px;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      .panel-value {
+        width: 46px;
+        text-align: right;
+        font-family: ui-monospace, Menlo, monospace;
+        color: #7dd3fc;
+      }
+      .panel-button {
+        width: 100%;
+        margin-top: 6px;
+      }
+      .stat-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 1px 0;
+        color: #94a3b8;
+        font-family: ui-monospace, Menlo, monospace;
+      }
+      .stat-value {
+        color: #e2e8f0;
+      }
+      .panel-message {
+        margin-top: 6px;
+        min-height: 16px;
+        color: #7dd3fc;
+      }
+      .panel-message.error {
+        color: #fb7185;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="layer-image" width="1280" height="720"></canvas>
+      <canvas id="layer-mask" width="1280" height="720"></canvas>
+      <canvas id="layer-debug" width="1280" height="720"></canvas>
+      <div id="player">
+        <div id="player-stick"></div>
+        <div id="player-head"></div>
+        <div id="player-tip"></div>
+      </div>
+      <div id="hud"></div>
+    </div>
+    <aside id="panel"></aside>
+    <input
+      id="file-input"
+      type="file"
+      accept="image/png,image/jpeg,image/webp"
+      hidden
+    />
+    <script src="./main.js"></script>
+  </body>
+</html>

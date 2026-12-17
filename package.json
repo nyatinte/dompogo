@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:contour": "node scripts/build-contour.mjs",
+    "serve:contour": "node scripts/serve-contour.mjs",
     "typecheck": "tsc --noEmit",
     "test": "pnpm build && playwright test"
   },
