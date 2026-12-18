@@ -1,0 +1,21 @@
+{
+  "name": "dompogo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "pnpm build && playwright test"
+  },
+  "dependencies": {
+    "@dimforge/rapier2d": "0.21.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/chrome": "^0.0.312",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.2"
+  }
+}
