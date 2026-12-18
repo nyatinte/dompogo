@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
+    "build:contour": "node scripts/build-contour.mjs",
+    "serve:contour": "node scripts/serve-contour.mjs",
     "typecheck": "tsc --noEmit",
     "test": "pnpm build && playwright test"
   },
@@ -16,6 +18,6 @@
     "@types/chrome": "^0.0.312",
     "@types/node": "^26.6.12",
     "esbuild": "^0.25.0",
-    "typescript": "^5.8.2"
+    "typescript": "6.0.3"
   }
 }

@@ -3,6 +3,8 @@
   "name": "dompogo",
   "version": "0.1.0",
   "description": "Pogostuck-style pogo hopping on visible DOM elements",
+  "permissions": ["activeTab"],
+  "host_permissions": ["<all_urls>"],
   "action": {
     "default_title": "Toggle dompogo"
   },
@@ -26,7 +28,7 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["rapier_wasm2d_bg.wasm"],
+      "resources": ["rapier_wasm2d_bg.wasm", "pogo-model.glb"],
       "matches": ["<all_urls>"]
     }
   ]

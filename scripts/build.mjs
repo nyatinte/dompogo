@@ -50,4 +50,8 @@ await Promise.all([
     path.join(distDir, "manifest.json"),
   ),
   copyFile(rapierWasmSrc, path.join(distDir, "rapier_wasm2d_bg.wasm")),
+  copyFile(
+    path.join(rootDir, "static/pogo-model.glb"),
+    path.join(distDir, "pogo-model.glb"),
+  ),
 ]);
